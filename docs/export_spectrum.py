@@ -2,7 +2,7 @@
 
 Dùng đúng các hàm `ytd compare` dùng (analyze.analyze + compare.match), không làm đẹp hay sửa số.
 Chạy: uv run python docs/export_spectrum.py
-Cần: 2 file trong ./downloads (bản YouTube .opus và bản "[AI upscaled].flac").
+Cần: 2 file trong ./downloads (bản YouTube .opus và bản Upscale "[upscaled].flac" do `ytd enhance` tạo).
 """
 import base64
 import json
@@ -25,7 +25,10 @@ def pack(spec: np.ndarray) -> str:
 
 
 def main() -> None:
-    a, b = SRC / f"{STEM}.opus", SRC / f"{STEM} [AI upscaled].flac"
+    a = SRC / f"{STEM}.opus"
+    b = compare.counterpart(a)  # bản Upscale cùng thư mục (tên mới hoặc tên cũ)
+    if b is None:
+        raise SystemExit(f"Không thấy bản Upscale của {a.name} — chạy: ytd enhance \"{a}\"")
     ra, rb = (analyze.analyze(p, spectro_cols=COLS, spectro_rows=ROWS, spectro_fmax=FMAX) for p in (a, b))
     for r in (ra, rb):
         if r.error:

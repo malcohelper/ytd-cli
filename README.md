@@ -9,10 +9,10 @@
 
 **Tải nhạc YouTube chất lượng cao, rồi đo phổ và nghe so sánh A/B ngay trong terminal.**
 
-Nhạc tải từ YouTube thật ra chỉ tới bao nhiêu kHz? Bản "AI upscale" có thật sự thêm được gì không? Tai nghe của bạn nghe được tới đâu? Thường phải ghép nhiều công cụ mới trả lời được. `ytd` gộp tất cả vào **một phiên làm việc trong terminal**: gõ `ytd` một lần, dán link, gõ lệnh `/...`, bấm Tab để gợi ý.
+Nhạc tải từ YouTube thật ra chỉ tới bao nhiêu kHz? Bản "upscale" có thật sự thêm được gì không? Tai nghe của bạn nghe được tới đâu? Thường phải ghép nhiều công cụ mới trả lời được. `ytd` gộp tất cả vào **một phiên làm việc trong terminal**: gõ `ytd` một lần, dán link, gõ lệnh `/...`, bấm Tab để gợi ý.
 
 <p align="center">
-  <a href="https://malcohelper.github.io/ytd-cli/demo.webm"><img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%"></a>
+  <a href="https://malcohelper.github.io/ytd-cli/demo.webm"><img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản Upscale, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%"></a>
   <br><sub>▶ <a href="https://malcohelper.github.io/ytd-cli/demo.webm">Xem video nét (WebM, 25 giây)</a></sub>
 </p>
 
@@ -34,8 +34,8 @@ Nhạc tải từ YouTube thật ra chỉ tới bao nhiêu kHz? Bản "AI upscal
 - **`/play`**: trình phát trong terminal với phổ chạy trực tiếp; mở nhiều file thì `Tab` để nghe A/B đúng vị trí đang nghe.
   - `--filter 16` chỉ nghe dải ≥ 16 kHz · `--filter 1-4` chỉ nghe 1–4 kHz · `--filter -5` chỉ nghe ≤ 5 kHz.
   - `--shift` dịch dải cao xuống vùng tai nghe được, để "nghe thấy" phần siêu cao tần.
-- **`/compare`**: so bản gốc với bản AI. Có phổ trung bình, hai ảnh phổ và null test (trừ hai bản cho nhau) để biết AI có làm thay đổi phần gốc không.
-- **`/enhance`**: tái tạo dải cao bị cắt bằng AI (FlashSR).
+- **`/compare`**: so bản gốc với bản Upscale. Có phổ trung bình, hai ảnh phổ và null test (trừ hai bản cho nhau) để biết bản Upscale có làm thay đổi phần gốc không.
+- **`/enhance`**: upscale — tái tạo dải cao bị cắt bằng FlashSR, lưu thành `<tên> [upscaled].flac`.
 - **`/test`**: kiểm tra tai nghe / loa: trái–phải, tần số cao nhất tai bạn còn nghe, âm trầm thấp nhất. Có cảnh báo khi tai nghe Bluetooth bị tụt về chế độ gọi. Kết quả được lưu để `/play` gợi ý khi lọc dải.
 - **Phiên làm việc kiểu REPL**: menu lệnh khi gõ `/`, gợi ý tên file bằng Tab (gõ không dấu cũng được), lịch sử lệnh, đánh số file để dùng lại.
 
@@ -49,9 +49,9 @@ Opus 283 kbps của YouTube: dải cao bị cắt ở **20.2 kHz**, master **−
 
 <img src="docs/check.png" alt="ytd check: thông tin bài, đo đạc, ảnh phổ có vạch cắt 20.2 kHz và kết luận" width="100%">
 
-### `/compare`: bản AI thêm được gì?
+### `/compare`: bản Upscale thêm được gì?
 
-Phổ trung bình tô màu phần **chỉ bản AI có** (20.2 → 24 kHz). Null test bên dưới vạch cắt cho thấy phần nhạc gốc **giống hệt** (khác nhau −132 dB): AI chỉ thêm vào, không động vào phần gốc.
+Phổ trung bình tô màu phần **chỉ bản Upscale có** (20.2 → 24 kHz). Null test bên dưới vạch cắt cho thấy phần nhạc gốc **giống hệt** (khác nhau −132 dB): Upscale chỉ thêm vào, không động vào phần gốc.
 
 <img src="docs/compare.png" alt="ytd compare: bảng so sánh A/B, phổ trung bình, hai ảnh phổ và kết luận null test" width="100%">
 
@@ -138,8 +138,8 @@ Trong phiên, dán link rồi dùng số thứ tự từ `/ls`:
 ytd <link>                 # mở phiên và tải luôn link này
 ytd check <file|thư mục>   # kiểm tra chất lượng rồi thoát
 ytd play <file> [...]      # nghe + xem phổ (--filter 20 · --shift)
-ytd compare <A> [B]        # so sánh bản gốc / bản AI
-ytd enhance <file>         # kéo phổ bằng AI (FlashSR)
+ytd compare <A> [B]        # so sánh bản gốc / bản Upscale
+ytd enhance <file>         # upscale dải cao (FlashSR)
 ytd test                   # kiểm tra tai nghe / loa
 ytd cookies                # đăng nhập YouTube Premium
 ytd --version
@@ -153,8 +153,8 @@ ytd --version
 | `/ls [từ khoá]` | liệt kê file đã tải, đánh số để dùng lại |
 | `/check [file\|số]` | phân tích chất lượng + ảnh phổ |
 | `/play [file\|số ...] [--filter 20] [--shift]` | nghe + xem phổ |
-| `/compare [A] [B]` | so sánh bản gốc với bản AI |
-| `/enhance [file\|số]` | kéo phổ bằng AI |
+| `/compare [A] [B]` | so sánh bản gốc với bản Upscale |
+| `/enhance [file\|số]` | upscale dải cao (FlashSR) |
 | `/test` | kiểm tra tai nghe / loa |
 | `/cookies` | đăng nhập YouTube Premium (lấy cookie trình duyệt) |
 | `/dir [thư mục]` | xem / đổi thư mục lưu |
@@ -202,7 +202,7 @@ Thường không cần sửa tay; các lệnh trong phiên tự ghi.
 
 ## Lưu ý
 
-- **`/enhance`** tải model FlashSR (~3–4 GB) ở lần chạy đầu. Phần dải cao do AI **tạo ra**, không phải âm thanh gốc bị mất được khôi phục.
+- **`/enhance`** tải model FlashSR (~3–4 GB) ở lần chạy đầu. Phần dải cao là âm **tái tạo**, không phải âm thanh gốc bị mất được khôi phục. File đã tạo với tên cũ `[AI upscaled]` vẫn được nhận ra.
 - **`/test`** chỉ là phép thử nhanh, **không phải** kiểm tra thính lực y khoa. Giữ âm lượng vừa phải.
 - Chỉ tải nội dung bạn có quyền sử dụng; tôn trọng bản quyền và điều khoản của YouTube.
 

@@ -1,7 +1,7 @@
-"""Kéo phổ bằng AI (FlashSR) — tạo lại dải tần cao đã bị cắt.
+"""Upscale dải cao (FlashSR) — tái tạo dải tần cao đã bị cắt.
 
-LƯU Ý: phần trên vách cắt là âm thanh do AI *tạo ra*, không phải âm thanh gốc được khôi phục.
-Phần dưới vách cắt được giữ nguyên 100% từ file gốc (chỉ ghép thêm dải cao của AI vào).
+LƯU Ý: phần trên vách cắt là âm thanh do mô hình *tái tạo*, không phải âm thanh gốc được khôi phục.
+Phần dưới vách cắt được giữ nguyên 100% từ file gốc (chỉ ghép thêm dải cao tái tạo vào).
 
 Model + PyTorch nằm trong môi trường riêng ở ~/.local/share/ytd để tool chính vẫn nhẹ.
 """
@@ -29,8 +29,9 @@ WEIGHT_FILES = {"vae.pth": 1_655_458_345, "student_ldm.pth": 1_033_200_174, "sr_
 PACKAGES = ["torch", "torchaudio", "numpy", "scipy", "librosa", "soundfile", "einops", "pyyaml", "tqdm",
             "psutil", "matplotlib", "scikit-learn"]
 SR = 48_000
-SUFFIX = " [AI upscaled]"  # tên file kết quả: "<tên gốc> [AI upscaled].flac"
-TAG = "YTD_UPSCALED"  # tag đánh dấu file đã kéo phổ — `ytd check` đọc tag này
+SUFFIX = " [upscaled]"  # tên file kết quả: "<tên gốc> [upscaled].flac"
+OLD_SUFFIXES = (" [AI upscaled]",)  # tên cũ — file tạo trước đây vẫn được nhận ra
+TAG = "YTD_UPSCALED"  # tag đánh dấu bản Upscale — `ytd check` đọc tag này
 
 
 def missing_parts() -> list[str]:
@@ -81,7 +82,7 @@ def decode48(path: Path) -> np.ndarray:
 
 
 def crossover(orig: np.ndarray, ai: np.ndarray, cutoff: float, width: float = 1000.0) -> np.ndarray:
-    """Giữ nguyên file gốc dưới vách cắt, chỉ lấy phần AI phía trên (chuyển tiếp mềm `width` Hz)."""
+    """Giữ nguyên file gốc dưới vách cắt, chỉ lấy phần tái tạo phía trên (chuyển tiếp mềm `width` Hz)."""
     n = orig.shape[1]
     f = np.fft.rfftfreq(n, 1 / SR)
     lo = cutoff - width
@@ -98,8 +99,20 @@ def output_path(src: Path) -> Path:
     return src.with_name(f"{src.stem}{SUFFIX}.flac")
 
 
+def upscaled_base(stem: str) -> str | None:
+    """Tên gốc nếu `stem` là bản upscale (tên mới hoặc tên cũ), ngược lại None."""
+    for suf in (SUFFIX, *OLD_SUFFIXES):
+        if stem.endswith(suf):
+            return stem[: -len(suf)]
+    return None
+
+
+def is_upscaled_name(name: str) -> bool:
+    return any(suf in name for suf in (SUFFIX, *OLD_SUFFIXES))
+
+
 def encode(y: np.ndarray, src: Path, dst: Path, note: str) -> None:
-    """Ghi FLAC 24-bit/48 kHz, chép tag + ảnh bìa từ file gốc, gắn tag đánh dấu đã kéo phổ."""
+    """Ghi FLAC 24-bit/48 kHz, chép tag + ảnh bìa từ file gốc, gắn tag đánh dấu bản Upscale."""
     cmd = ["ffmpeg", "-v", "error", "-nostdin", "-y",
            "-f", "f32le", "-ar", str(SR), "-ac", str(y.shape[0]), "-i", "-",
            "-i", str(src), "-map", "0:a", "-map", "1:v?", "-map_metadata", "1",
@@ -131,11 +144,11 @@ def enhance(src: Path, cutoff: float, progress: Callable[[int, int], None],
         ai = np.load(outp)
     y = crossover(x, ai, cutoff)
     peak = float(np.abs(y).max())
-    if peak > 0.999:  # dải cao AI thêm vào có thể đẩy peak vượt 0 dBFS
+    if peak > 0.999:  # dải cao tái tạo có thể đẩy peak vượt 0 dBFS
         y *= 0.999 / peak
         log(f"Giảm {20 * np.log10(peak / 0.999):.2f} dB để tránh clipping")
     dst = output_path(src)
-    note = (f"AI upscaled (FlashSR) từ {cutoff / 1000:.1f} kHz — phần trên là âm thanh AI tạo ra, "
+    note = (f"Upscale (FlashSR) từ {cutoff / 1000:.1f} kHz — phần trên là âm thanh tái tạo, "
             "KHÔNG phải lossless gốc")
     encode(y, src, dst, note)
     return dst

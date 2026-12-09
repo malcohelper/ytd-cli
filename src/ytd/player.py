@@ -62,7 +62,7 @@ class Track:
     audio: np.ndarray  # [mẫu, 2] float32 @ 48 kHz, đã căn theo bản đầu
     desc: str  # "AAC · 44.1 kHz · 127 kbps"
     cutoff: float | None  # vách cắt đo từ chính bản này
-    ai_from: float | None = None  # bản kéo phổ AI: dải trên tần số này là AI tạo
+    ai_from: float | None = None  # bản Upscale: dải trên tần số này là âm tái tạo
     rgb: tuple = (255, 255, 255)
     spec: tuple | None = None  # phổ trung bình (freqs, dB) — để tính độ khuếch đại khi lọc
 
@@ -89,7 +89,7 @@ def load_track(path: Path, ref: np.ndarray | None) -> tuple[Track, int]:
     if note := tags.get(enhance.TAG.lower()):
         mt = re.search(r"từ ([\d.]+) kHz", note)
         ai_from = float(mt.group(1)) * 1000 if mt else None
-        desc += " · AI upscaled"
+        desc += " · Upscale"
     return Track(path, audio, desc, None if ai_from else cutoff, ai_from, spec=spec), lag
 
 
@@ -401,7 +401,7 @@ class Screen:
                 (f"{fg(tr.rgb)}{BOLD}[{i + 1}]{RESET}" if i == e.want else f"{DIM}[{i + 1}]{RESET}")
                 for i, tr in enumerate(e.tracks))
         if t.ai_from:
-            cut = f"{RESET}{fg(AI_RGB)}phổ trên {t.ai_from / 1000:.1f} kHz do AI tạo{RESET}{DIM}"
+            cut = f"{RESET}{fg(AI_RGB)}phổ trên {t.ai_from / 1000:.1f} kHz là âm tái tạo{RESET}{DIM}"
         elif t.cutoff:
             cut = f"vách cắt {t.cutoff / 1000:.1f} kHz"
         else:
@@ -533,7 +533,7 @@ class Screen:
         if t.cutoff:
             segs.append((f"▲ vách cắt {t.cutoff / 1000:.1f} kHz", fg(CUT_RGB)))
         if t.ai_from:
-            segs.append((f"▲▇ phần AI tạo (trên {t.ai_from / 1000:.1f} kHz)", fg(AI_RGB)))
+            segs.append((f"▲▇ phần tái tạo (trên {t.ai_from / 1000:.1f} kHz)", fg(AI_RGB)))
         if e.ended:
             segs.append(("Hết bài — Space phát lại, ← tua lại", BOLD))
         if e.error:

@@ -17,14 +17,17 @@ SR = enhance.SR
 
 
 def counterpart(path: Path) -> Path | None:
-    """Bản gốc ↔ bản "[AI upscaled].flac" nằm cùng thư mục."""
-    if path.stem.endswith(enhance.SUFFIX):
-        base = path.stem[: -len(enhance.SUFFIX)]
+    """Bản gốc ↔ bản "[upscaled].flac" (hoặc tên cũ "[AI upscaled].flac") nằm cùng thư mục."""
+    base = enhance.upscaled_base(path.stem)
+    if base is not None:
         cands = sorted(p for p in path.parent.iterdir()
                        if p.stem == base and p.suffix.lower() in analyze.AUDIO_EXTS and p != path)
         return cands[0] if cands else None
-    cand = enhance.output_path(path)
-    return cand if cand.exists() else None
+    for suf in (enhance.SUFFIX, *enhance.OLD_SUFFIXES):
+        cand = path.with_name(f"{path.stem}{suf}.flac")
+        if cand.exists():
+            return cand
+    return None
 
 
 def load(path: Path) -> np.ndarray:

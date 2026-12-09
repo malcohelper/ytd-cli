@@ -394,9 +394,11 @@ def judge(r: Report) -> None:
         r.verdict = f"File lossy, cắt ở {fc / 1000:.1f} kHz — tương đương {guess_source(fc)}"
 
     upscaled = r.tags.get("ytd_upscaled")
-    if upscaled:  # file do `ytd enhance` tạo ra: phổ đầy nhưng dải cao là AI tạo
+    if upscaled:  # file do `ytd enhance` tạo ra: phổ đầy nhưng dải cao là âm tái tạo
         r.level = "warn"
-        r.verdict = f"Đã kéo phổ bằng AI — {upscaled}"
+        m = re.search(r"từ ([\d.]+) kHz", upscaled)
+        r.verdict = (f"Bản Upscale (FlashSR) từ {m.group(1)} kHz — dải trên là âm tái tạo, KHÔNG phải lossless gốc"
+                     if m else f"Bản Upscale — {upscaled}")
 
     if r.fake_24bit:
         if r.level == "ok":

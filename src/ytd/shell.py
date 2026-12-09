@@ -23,7 +23,7 @@ from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
-from ytd import analyze, cli
+from ytd import analyze, cli, enhance
 from ytd.cli import console
 
 REPO_URL = "https://github.com/malcohelper/ytd-cli"
@@ -35,8 +35,8 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "ls": ("[từ khoá]", "liệt kê file đã tải, đánh số để dùng lại (vd /play 3)"),
     "check": ("[file|số ...]", "phân tích chất lượng + ảnh phổ"),
     "play": ("[file|số ...] [--filter 20] [--shift]", "nghe + xem phổ chạy trực tiếp, nhiều file thì Tab để A/B"),
-    "compare": ("[A] [B]", "so sánh bản gốc với bản AI (1 file thì tự tìm bản kia)"),
-    "enhance": ("[file|số ...]", "kéo phổ bằng AI (FlashSR) — tạo lại dải cao bị cắt"),
+    "compare": ("[A] [B]", "so sánh bản gốc với bản Upscale (1 file thì tự tìm bản kia)"),
+    "enhance": ("[file|số ...]", "upscale dải cao (FlashSR) — tái tạo dải cao bị cắt"),
     "test": ("", "kiểm tra tai nghe / loa: trái-phải, nghe tới bao nhiêu kHz"),
     "cookies": ("", "đăng nhập YouTube Premium (lấy cookie trình duyệt)"),
     "dir": ("[thư mục]", "xem / đổi thư mục lưu file"),
@@ -322,7 +322,7 @@ class Shell:
                 console.print(f"Chưa có file nào trong {short(cli.DOWNLOAD_DIR)}. Cách dùng: "
                               f"[bold]/{cmd} {COMMANDS[cmd][0]}[/]")
                 return None
-            pick = recent[0]  # compare với 1 file tự tìm bản gốc / bản AI tương ứng
+            pick = recent[0]  # compare với 1 file tự tìm bản gốc / bản Upscale tương ứng
             console.print(f"[dim]→ file mới nhất: {escape(rel(pick))}[/]")
             out.insert(0, str(pick))
         return out
@@ -357,7 +357,7 @@ class Shell:
         for i, p in enumerate(files[:50], 1):
             st = p.stat()
             name = rel(p)
-            style = "magenta" if " [AI upscaled]" in name else ""
+            style = "magenta" if enhance.is_upscaled_name(name) else ""
             t.add_row(str(i), f"[{style}]{escape(name)}[/]" if style else escape(name), cli.human_size(st.st_size),
                       time.strftime("%d/%m %H:%M", time.localtime(st.st_mtime)))
         console.print(t)

@@ -1,4 +1,4 @@
-"""Chạy FlashSR (AI bandwidth extension) — file này chạy trong môi trường PyTorch riêng
+"""Chạy FlashSR (bandwidth extension / upscale) — file này chạy trong môi trường PyTorch riêng
 (~/.local/share/ytd/flashsr-env), KHÔNG import gì từ gói ytd.
 
     python enhance_worker.py <flashsr_src> <weights_dir> <in.npy> <out.npy> <cutoff_hz|auto>

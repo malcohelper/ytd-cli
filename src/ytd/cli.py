@@ -544,7 +544,7 @@ def check_files(files: list[Path]) -> None:
             r = analyze.analyze(files[0], spectro_cols=spectro_cols(), spectro_rows=SPEC_LINES * 2)
         render_report(r)
         if r.cutoff_hz and r.cutoff_hz < 21000 and not r.tags.get("ytd_upscaled") and Prompt.ask(
-                "Thử kéo phổ bằng AI (FlashSR)?", choices=["y", "n"], default="n") == "y":
+                "Thử upscale dải cao (FlashSR)?", choices=["y", "n"], default="n") == "y":
             enhance_file(files[0], r)
         return
     reports = []
@@ -571,7 +571,7 @@ def check_files(files: list[Path]) -> None:
                   "Kiểm tra từng file để xem phổ và thông tin chi tiết.")
 
 
-# ---------------------------------------------------------------- kéo phổ AI
+# ---------------------------------------------------------------- upscale dải cao
 
 def enhance_file(path: Path, r: analyze.Report | None = None) -> None:
     if r is None:
@@ -581,10 +581,10 @@ def enhance_file(path: Path, r: analyze.Report | None = None) -> None:
         console.print(f"[red]Không đọc được file:[/] {r.error}")
         return
     if r.tags.get("ytd_upscaled"):
-        console.print("[yellow]File này đã được kéo phổ rồi.[/]")
+        console.print("[yellow]File này đã là bản Upscale rồi.[/]")
         return
     if not r.cutoff_hz or r.cutoff_hz >= 21000:
-        console.print("[green]Không thấy vách cắt dưới 21 kHz — không cần kéo phổ.[/]")
+        console.print("[green]Không thấy vách cắt dưới 21 kHz — không cần upscale.[/]")
         return
     missing = enhance.missing_parts()
     if missing:
@@ -603,10 +603,10 @@ def enhance_file(path: Path, r: analyze.Report | None = None) -> None:
             return
     console.print(Panel(
         f"Giữ nguyên 100% âm thanh gốc dưới [bold]{r.cutoff_hz / 1000:.1f} kHz[/], "
-        "AI tạo thêm phần phía trên.\n"
-        "[yellow]Phần AI tạo ra là âm thanh mới, không phải âm thanh gốc được khôi phục.[/]\n"
+        "FlashSR tái tạo phần phía trên.\n"
+        "[yellow]Phần tái tạo là âm thanh mới, không phải âm thanh gốc được khôi phục.[/]\n"
         f"[dim]Kết quả: FLAC 24-bit/48 kHz, có tag {enhance.TAG} để không bị nhầm là lossless thật.[/]",
-        title="Kéo phổ bằng AI", border_style="magenta"))
+        title="Upscale dải cao", border_style="magenta"))
     from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn, TimeRemainingColumn
     t0 = time.time()
     with Progress(TextColumn("[magenta]FlashSR"), BarColumn(), TextColumn("{task.completed}/{task.total} đoạn"),
@@ -726,8 +726,8 @@ def compare_table(ra: analyze.Report, rb: analyze.Report) -> Table:
 
 def compare_files(a: Path, b: Path, ask_play: bool = True) -> None:
     from ytd import compare
-    # bản AI luôn để bên B cho dễ đọc
-    if enhance.SUFFIX in a.stem and enhance.SUFFIX not in b.stem:
+    # bản Upscale luôn để bên B cho dễ đọc
+    if enhance.is_upscaled_name(a.stem) and not enhance.is_upscaled_name(b.stem):
         a, b = b, a
     fmax = max(analyze.sample_rate(a), analyze.sample_rate(b)) / 2
     lines = max(10, min(16, (console.height - 20) // 2))
@@ -761,7 +761,7 @@ def compare_files(a: Path, b: Path, ask_play: bool = True) -> None:
         notes.append(f"• Băng thông như nhau (~{ca / 1000:.1f} kHz)\n")
     else:
         hi, lo, hi_r = ("B", "A", rb) if cb > ca else ("A", "B", ra)
-        src = " — phần thêm này do AI tạo ra" if hi_r.tags.get("ytd_upscaled") else ""
+        src = " — phần thêm này là âm tái tạo (Upscale)" if hi_r.tags.get("ytd_upscaled") else ""
         notes.append(f"• {hi} có thêm dải {min(ca, cb) / 1000:.1f} → {max(ca, cb) / 1000:.1f} kHz mà {lo} không có{src}\n")
     if ra.lufs not in (None, float("-inf")) and rb.lufs not in (None, float("-inf")):
         d = rb.lufs - ra.lufs
@@ -998,7 +998,7 @@ def run_command(args: list[str]) -> bool:
             return True
         targets.append(t)
     usage = {"check": "ytd check <file hoặc thư mục> ...", "enhance": "ytd enhance <file> ...",
-             "compare": "ytd compare <bản A> [bản B]  — chỉ 1 file thì tự tìm bản gốc / bản AI cùng thư mục",
+             "compare": "ytd compare <bản A> [bản B]  — chỉ 1 file thì tự tìm bản gốc / bản Upscale cùng thư mục",
              "play": "ytd play <file> [file ...] [--filter 20] [--shift]  — nhiều file: Tab để chuyển bản; "
                      "--filter: chỉ nghe 1 dải (kHz, vd 20 · -5 · 1-4), --shift: dịch dải đó xuống vùng nghe được"}
     if not targets:
@@ -1031,8 +1031,8 @@ HELP = """ytd — tải nhạc/video YouTube chất lượng cao, kiểm tra ph�
   ytd <link>               mở phiên và xử lý link ngay
   ytd check <file|thư mục> kiểm tra chất lượng rồi thoát
   ytd play <file> [...]    nghe + xem phổ   (--filter 20 · --shift)
-  ytd compare <A> [B]      so sánh bản gốc / bản AI
-  ytd enhance <file>       kéo phổ bằng AI (FlashSR)
+  ytd compare <A> [B]      so sánh bản gốc / bản Upscale
+  ytd enhance <file>       upscale dải cao (FlashSR)
   ytd test                 kiểm tra tai nghe / loa
   ytd cookies              đăng nhập YouTube Premium
   ytd --version"""

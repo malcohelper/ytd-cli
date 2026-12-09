@@ -31,6 +31,9 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs"
 YTD = ROOT / ".venv" / "bin" / "ytd"
+# bản Upscale của bài demo: tên mới " [upscaled]", file tạo trước đó có thể còn tên cũ " [AI upscaled]"
+UP = next((s for s in (" [upscaled]", " [AI upscaled]")
+           if (ROOT / "downloads" / f"Chiếc Khăn Piêu (Live) [Wdr64FNKzUk]{s}.flac").exists()), " [upscaled]")
 
 # ---------- vẽ ----------
 FONTS = ["/System/Library/Fonts/SFNSMono.ttf", "/System/Library/Fonts/Menlo.ttc",
@@ -387,7 +390,7 @@ def scene_demo() -> None:
         t.send("\x7f")
         rec.type("/ls\r")
         rec.wait(2.2)
-        orig, ai = num("Piêu (Live) [Wdr64FNKzUk].opus"), num("Piêu (Live) [Wdr64FNKzUk] [AI upscaled]")
+        orig, ai = num("Piêu (Live) [Wdr64FNKzUk].opus"), num(f"Piêu (Live) [Wdr64FNKzUk]{UP}")
         rec.type(f"/play {orig} {ai}\r")
         t.wait_for("Tab", timeout=60, tick=rec.tick)
         rec.wait(3.5)
@@ -429,7 +432,7 @@ def scene_compare() -> None:
     home = fake_home()
     d = ROOT / "downloads"
     t = Term([str(YTD), "compare", str(d / "Chiếc Khăn Piêu (Live) [Wdr64FNKzUk].opus"),
-              str(d / "Chiếc Khăn Piêu (Live) [Wdr64FNKzUk] [AI upscaled].flac")], 104, 100, home)
+              str(d / f"Chiếc Khăn Piêu (Live) [Wdr64FNKzUk]{UP}.flac")], 104, 100, home)
     try:
         t.pump(40)
         still(t, p, OUT / "compare.png", "ytd compare", 2, stop="Nghe so sánh")

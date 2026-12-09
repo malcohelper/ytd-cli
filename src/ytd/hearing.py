@@ -487,9 +487,9 @@ def advice(hi: float) -> list[str]:
     out = []
     if hi < 16_000:
         out.append(f"Bạn không nghe được gì trên {khz(hi)} qua thiết bị này → bản AAC YouTube (cắt ở ~16 kHz) "
-                   f"nghe {B}như nhau{R} với bản lossless hay bản AI upscale. Tải Opus/AAC là đủ.")
+                   f"nghe {B}như nhau{R} với bản lossless hay bản Upscale. Tải Opus/AAC là đủ.")
     elif hi < 20_000:
-        out.append(f"Bạn nghe được vùng 16–{hi / 1000:.0f} kHz mà AAC YouTube cắt mất → so A/B bản gốc với bản AI "
+        out.append(f"Bạn nghe được vùng 16–{hi / 1000:.0f} kHz mà AAC YouTube cắt mất → so A/B bản gốc với bản Upscale "
                    f"(ytd play a b, Tab) có thể nghe ra chút khác biệt ở tiếng hi-hat, tiếng xì.")
     else:
         out.append("Tai và thiết bị của bạn nghe rất rộng → khác biệt giữa bản AAC 16 kHz và bản đầy đủ có thể "
