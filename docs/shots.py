@@ -300,15 +300,29 @@ class Recorder:
             self.term.send(ch)
             self.wait(1 / cps)
 
-    def save(self, path: Path, title: str, scale: float) -> None:
+    def save(self, path: Path, title: str, scale: float, gif_scale: float = 1, webm: Path | None = None) -> None:
+        """Ghép GIF (thu nhỏ theo gif_scale) và tuỳ chọn WebM (VP9, độ phân giải đầy đủ) từ cùng một bộ khung."""
+        margin = round(28 * scale)
         with tempfile.TemporaryDirectory() as tmp:
             for i, f in enumerate(self.frames):
-                window(f, title, scale).convert("RGB").save(f"{tmp}/{i:05d}.png")
+                win = window(f, title, scale)
+                win.convert("RGB").save(f"{tmp}/{i:05d}.png")
+                if webm:  # video không có nền trong suốt: cắt sát khung cửa sổ, góc bo nằm trên nền đen
+                    v = Image.alpha_composite(Image.new("RGBA", win.size, (0, 0, 0, 255)), win)
+                    v.crop((margin, margin, win.width - margin, win.height - margin)).convert("RGB").save(
+                        f"{tmp}/v{i:05d}.png")
+            src = ["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(self.fps)]
             subprocess.run(
-                ["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(self.fps), "-i", f"{tmp}/%05d.png",
-                 "-vf", "split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];"
-                        "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
-                 str(path)], check=True)
+                src + ["-i", f"{tmp}/%05d.png", "-vf",
+                       f"scale=iw*{gif_scale}:-1:flags=lanczos,split[a][b];"
+                       "[a]palettegen=max_colors=192:stats_mode=diff[p];"
+                       "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+                       str(path)], check=True)
+            if webm:
+                subprocess.run(
+                    src + ["-i", f"{tmp}/v%05d.png", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                           "-c:v", "libvpx-vp9", "-crf", "30", "-b:v", "0", "-pix_fmt", "yuv420p",
+                           "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-an", str(webm)], check=True)
 
 
 # ---------- môi trường giả: HOME riêng, file nhạc thật ----------
@@ -353,7 +367,7 @@ def num(part: str) -> str:
 
 
 def scene_demo() -> None:
-    p = Painter(14)
+    p = Painter(28)  # 2x: WebM nét, GIF thu nhỏ một nửa
     home = fake_home()
     t = Term([str(YTD)], 100, 32, home)
     rec = Recorder(t, p, fps=10)
@@ -386,8 +400,8 @@ def scene_demo() -> None:
     finally:
         t.close()
         shutil.rmtree(home, ignore_errors=True)
-    rec.save(OUT / "demo.gif", "ytd", 1)
-    print("✔ docs/demo.gif", len(rec.frames), "khung")
+    rec.save(OUT / "demo.gif", "ytd", 2, gif_scale=0.5, webm=OUT / "demo.webm")
+    print("✔ docs/demo.gif + docs/demo.webm", len(rec.frames), "khung")
 
 
 def scene_check() -> None:
