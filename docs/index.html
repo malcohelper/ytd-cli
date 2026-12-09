@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ytd — tải nhạc YouTube, đo phổ, nghe A/B trong terminal</title>
-<meta name="description" content="ytd tải nhạc YouTube chất lượng cao, đo tần số cắt, LUFS, dải động, so bản gốc với bản AI upscale và kiểm tra tai nghe — ngay trong terminal. Mã nguồn mở, MIT.">
+<meta name="description" content="ytd tải nhạc YouTube chất lượng cao, đo tần số cắt, LUFS, dải động, so bản gốc với bản Upscale và kiểm tra tai nghe — ngay trong terminal. Mã nguồn mở, MIT.">
 <meta name="theme-color" content="#0b0c12">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ytd — Nhạc YouTube của bạn thật ra tới bao nhiêu kHz?">
@@ -55,7 +55,7 @@
   nav.solid { background: rgba(11, 12, 18, .72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--line); }
   nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
   .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
-  /* logo: phổ thu nhỏ — cột năng lượng, vạch cắt đỏ, cột hồng của AI */
+  /* logo: phổ thu nhỏ — cột năng lượng, vạch cắt đỏ, cột hồng của bản Upscale */
   .logo { width: 32px; height: 32px; flex: none; filter: drop-shadow(0 4px 14px rgba(232, 121, 249, .38)); transition: transform .35s cubic-bezier(.22, 1, .36, 1), filter .35s; }
   .logo .bar { transform-box: fill-box; transform-origin: 50% 100%; }
   .brand:hover .logo { transform: translateY(-1px) rotate(-5deg); filter: drop-shadow(0 6px 18px rgba(255, 63, 208, .55)); }
@@ -277,7 +277,7 @@
     <div class="hero-copy">
       <span class="pill" data-hero><span class="dot"></span>Mã nguồn mở · MIT · macOS &amp; Linux</span>
       <h1 data-hero>Nhạc YouTube của bạn thật ra tới <span class="hl">bao nhiêu kHz?</span></h1>
-      <p class="lead" data-hero><b>ytd</b> tải nhạc YouTube chất lượng cao, rồi <b>đo phổ</b> và cho bạn <b>nghe so sánh A/B</b> ngay trong terminal: vạch cắt, độ to, dải động, bản AI upscale, và cả tai nghe của bạn.</p>
+      <p class="lead" data-hero><b>ytd</b> tải nhạc YouTube chất lượng cao, rồi <b>đo phổ</b> và cho bạn <b>nghe so sánh A/B</b> ngay trong terminal: vạch cắt, độ to, dải động, bản Upscale, và cả tai nghe của bạn.</p>
       <div class="cmd" data-hero>
         <code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash</code>
         <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash">Copy</button>
@@ -294,7 +294,7 @@
   <div class="modes" data-hero>
     <div class="seg" role="group" aria-label="Chế độ phổ minh hoạ">
       <button data-mode="yt" aria-pressed="true">Bản YouTube</button>
-      <button data-mode="ai" aria-pressed="false">Bản AI upscale</button>
+      <button data-mode="ai" aria-pressed="false">Bản Upscale</button>
     </div>
     <p id="mode-note">Opus của YouTube dừng ở <b style="color:var(--cut)">20.2 kHz</b>. Phía trên vạch cắt là khoảng trống.</p>
   </div>
@@ -309,7 +309,7 @@
         <p class="sub">Dán link để tải, gõ <kbd>/</kbd> để hiện menu lệnh, <kbd>Tab</kbd> để gợi ý tên file. Video quay từ ytd thật, không dựng lại.</p>
       </div>
       <div class="window" data-reveal>
-        <video autoplay muted loop playsinline preload="metadata" poster="demo-poster.png" aria-label="Demo ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống">
+        <video autoplay muted loop playsinline preload="metadata" poster="demo-poster.png" aria-label="Demo ytd: menu lệnh, /ls, nghe A/B bản gốc với bản Upscale, lọc dải ≥ 16 kHz và dịch xuống">
           <source src="demo.webm" type="video/webm">
           <source src="demo.mp4" type="video/mp4">
         </video>
@@ -327,24 +327,24 @@
     <div class="wrap">
       <div class="head" data-reveal>
         <span class="eyebrow">Phổ thật · tự xem</span>
-        <h2>Kéo vạch chia giữa bản YouTube và bản AI</h2>
-        <p class="sub">Mặt phổ 3D của cả bài, đúng số liệu <code>ytd compare</code> đo được. Bên trái vạch là bản tải từ YouTube, bên phải là bản AI. Rê chuột (hoặc chạm) để đọc tần số, thời điểm và mức dB của cả hai bản.</p>
+        <h2>Kéo vạch chia giữa bản YouTube và bản Upscale</h2>
+        <p class="sub">Mặt phổ 3D của cả bài, đúng số liệu <code>ytd compare</code> đo được. Bên trái vạch là bản tải từ YouTube, bên phải là bản Upscale. Rê chuột (hoặc chạm) để đọc tần số, thời điểm và mức dB của cả hai bản.</p>
       </div>
       <figure class="lab" id="lab" data-reveal style="margin:0">
         <div class="lab-view">
-          <canvas id="lab-canvas" role="img" aria-label="Mặt phổ 3D của bài Chiếc Khăn Piêu (Live): bản YouTube trống phía trên 20.2 kHz, bản AI có năng lượng tới 24 kHz"></canvas>
+          <canvas id="lab-canvas" role="img" aria-label="Mặt phổ 3D của bài Chiếc Khăn Piêu (Live): bản YouTube trống phía trên 20.2 kHz, bản Upscale có năng lượng tới 24 kHz"></canvas>
           <div class="lab-labels" id="lab-labels" aria-hidden="true"></div>
           <div class="tip" id="lab-tip" aria-hidden="true"></div>
         </div>
         <div class="lab-bar">
           <span class="end yt">◀ YouTube</span>
-          <input class="wipe" id="lab-wipe" type="range" min="0" max="1000" value="500" aria-label="Vị trí vạch chia: bên trái là bản YouTube, bên phải là bản AI">
-          <span class="end ai">AI ▶</span>
+          <input class="wipe" id="lab-wipe" type="range" min="0" max="1000" value="500" aria-label="Vị trí vạch chia: bên trái là bản YouTube, bên phải là bản Upscale">
+          <span class="end ai">Upscale ▶</span>
           <div class="lab-read" id="lab-read"><span>Đang tải dữ liệu phổ…</span></div>
         </div>
       </figure>
       <div class="lab-facts stats" id="lab-facts" data-reveal></div>
-      <p class="lab-note" id="lab-note">Dữ liệu: <code>ytd compare</code> trên bài <b>Chiếc Khăn Piêu (Live)</b> (YouTube <code>Wdr64FNKzUk</code>), bản Opus tải về so với bản <code>[AI upscaled].flac</code>. Xuất bằng <a href="https://github.com/malcohelper/ytd-cli/blob/main/docs/export_spectrum.py"><code>export_spectrum.py</code></a> ra <a href="spectrum.json"><code>spectrum.json</code></a>.</p>
+      <p class="lab-note" id="lab-note">Dữ liệu: <code>ytd compare</code> trên bài <b>Chiếc Khăn Piêu (Live)</b> (YouTube <code>Wdr64FNKzUk</code>), bản Opus tải về so với bản Upscale do <code>/enhance</code> tạo (FlashSR). Xuất bằng <a href="https://github.com/malcohelper/ytd-cli/blob/main/docs/export_spectrum.py"><code>export_spectrum.py</code></a> ra <a href="spectrum.json"><code>spectrum.json</code></a>.</p>
     </div>
   </section>
 
@@ -374,10 +374,10 @@
       <article class="proof flip">
         <div class="proof-text" data-reveal>
           <span class="eyebrow">02 · /enhance + /compare</span>
-          <h3>Bản AI thêm được gì, và có <span style="color:var(--ai)">động vào phần gốc</span> không?</h3>
-          <p>ytd tái tạo dải cao bằng FlashSR rồi so với bản gốc: phổ trung bình tô riêng phần chỉ bản AI có. Null test (trừ hai bản cho nhau) bên dưới vạch cắt cho thấy phần nhạc gốc giống hệt.</p>
+          <h3>Bản Upscale thêm được gì, và có <span style="color:var(--ai)">động vào phần gốc</span> không?</h3>
+          <p>ytd tái tạo dải cao bằng FlashSR rồi so với bản gốc: phổ trung bình tô riêng phần chỉ bản Upscale có. Null test (trừ hai bản cho nhau) bên dưới vạch cắt cho thấy phần nhạc gốc giống hệt.</p>
           <div class="stats">
-            <div class="stat"><div class="n ai" data-count="3.8" data-dec="1" data-prefix="+" data-suffix=" kHz">+3.8 kHz</div><div class="l">AI tạo thêm 20.2 → 24 kHz</div></div>
+            <div class="stat"><div class="n ai" data-count="3.8" data-dec="1" data-prefix="+" data-suffix=" kHz">+3.8 kHz</div><div class="l">Upscale tái tạo 20.2 → 24 kHz</div></div>
             <div class="stat"><div class="n ok" data-count="-132" data-suffix=" dB">−132 dB</div><div class="l">khác biệt dưới 18.7 kHz: giống hệt</div></div>
           </div>
         </div>
@@ -424,8 +424,8 @@
         </div>
         <div class="card" data-reveal>
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ai)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div>
-          <h3><code>/enhance</code>Kéo phổ bằng AI</h3>
-          <p>Tái tạo dải cao bị cắt bằng FlashSR (tải model ~3–4 GB lần đầu). Phần thêm là AI tạo ra, không phải âm gốc.</p>
+          <h3><code>/enhance</code>Upscale dải cao</h3>
+          <p>Tái tạo dải cao bị cắt bằng FlashSR (tải model ~3–4 GB lần đầu). Phần thêm là âm tái tạo, không phải âm gốc.</p>
         </div>
         <div class="card" data-reveal>
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
@@ -565,7 +565,7 @@
   }
 </script>
 
-<!-- three.js: "địa hình phổ" chạy liên tục, dừng ở vạch cắt 20.2 kHz; bật bản AI thì dải trên được lấp đầy -->
+<!-- three.js: "địa hình phổ" chạy liên tục, dừng ở vạch cắt 20.2 kHz; bật bản Upscale thì dải trên được lấp đầy -->
 <script type="module">
   const hero = document.querySelector(".hero");
   const canvas = document.getElementById("spectrum");
@@ -588,10 +588,10 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
 
-    // bảng màu kiểu inferno (giống ảnh phổ của ytd) và màu hồng cho phần AI tạo
+    // bảng màu kiểu inferno (giống ảnh phổ của ytd) và màu hồng cho phần upscale tái tạo
     const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]];
 
-    // dữ liệu phổ nằm trong một texture vòng (NF × NT): R = mức, G = 1 nếu phần do AI tạo.
+    // dữ liệu phổ nằm trong một texture vòng (NF × NT): R = mức, G = 1 nếu là phần upscale tái tạo.
     // Mỗi bước chỉ ghi một hàng; GPU tự dựng độ cao, màu, mép mờ và sương — không còn ghi lại cả lưới trên CPU.
     const data = new Uint8Array(NF * NT * 4);
     const tex = new THREE.DataTexture(data, NF, NT, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -755,7 +755,7 @@
     const note = document.getElementById("mode-note");
     const NOTES = {
       yt: 'Opus của YouTube dừng ở <b style="color:var(--cut)">20.2 kHz</b>. Phía trên vạch cắt là khoảng trống.',
-      ai: 'FlashSR lấp dải <b style="color:var(--ai)">20.2 → 24 kHz</b>. Phần hồng do AI tạo ra, không phải âm gốc.',
+      ai: 'FlashSR lấp dải <b style="color:var(--ai)">20.2 → 24 kHz</b>. Phần hồng là âm tái tạo, không phải âm gốc.',
     };
     for (const b of document.querySelectorAll(".seg button")) {
       b.addEventListener("click", () => {
@@ -805,7 +805,7 @@
   }
 </script>
 
-<!-- Phổ thật: spectrum.json (xuất từ ytd compare) dựng thành mặt 3D; vạch chia YouTube | AI; rê chuột đọc số -->
+<!-- Phổ thật: spectrum.json (xuất từ ytd compare) dựng thành mặt 3D; vạch chia YouTube | Upscale; rê chuột đọc số -->
 <script type="module">
   const lab = document.getElementById("lab");
   const view = lab.querySelector(".lab-view");
@@ -821,7 +821,7 @@
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const HINT = '<span>Rê chuột hoặc chạm lên mặt phổ để đọc số. <span style="color:var(--faint)">dB tính so với mức đỉnh của bài.</span></span>';
 
-  // bảng màu giống ảnh phổ của ytd; ô nào bản AI mạnh hơn bản gốc thì ngả hồng
+  // bảng màu giống ảnh phổ của ytd; ô nào bản Upscale mạnh hơn bản gốc thì ngả hồng
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]].map(([t, c]) => [t, hex(c)]);
   const LUT = Array.from({ length: 256 }, (_, n) => {
@@ -858,13 +858,13 @@
     const nt = d.null_test;
     facts.innerHTML = [
       ["cut", CUT, 1, "", " kHz", "bản YouTube dừng ở vạch cắt"],
-      ["ai", FMAX, 0, "", " kHz", d.ai.cutoff_hz ? "bản AI" : "bản AI kéo tới hết dải (Nyquist)"],
-      ["ai", gain, 0, "+", " dB", `AI thêm vào dải ≥ ${hiFrom} kHz (trung vị)`],
+      ["ai", FMAX, 0, "", " kHz", d.ai.cutoff_hz ? "bản Upscale" : "bản Upscale kéo tới hết dải (Nyquist)"],
+      ["ai", gain, 0, "+", " dB", `Upscale thêm vào dải ≥ ${hiFrom} kHz (trung vị)`],
       ["ok", nt.residual_db, 0, "", " dB", `khác biệt dưới ${(nt.band_hz / 1000).toFixed(1)} kHz: giống hệt`],
     ].map(([cls, v, dec, pre, suf, l]) => `<div class="stat"><div class="n ${cls}" data-count="${v.toFixed(dec)}" data-dec="${dec}" data-prefix="${pre}" data-suffix="${suf}">${pre}${minus(v, dec).replace(/^\+/, "")}${suf}</div><div class="l">${l}</div></div>`).join("");
 
     let wipe = .5, hover = null;
-    // 0 = bản YouTube, 1 = bản AI; chuyển mềm trong khoảng 1 cột quanh vạch chia
+    // 0 = bản YouTube, 1 = bản Upscale; chuyển mềm trong khoảng 1 cột quanh vạch chia
     const sideMix = (c) => { const x = (c / (C - 1) - wipe) * (C - 1) + .5; return Math.min(1, Math.max(0, x)); };
     const level = (db) => Math.min(1, Math.max(0, (db - FLOOR) / -FLOOR));
     function colorAt(r, c, out) {
@@ -881,9 +881,9 @@
       const i = r * C + c, a = YT[i], b = AI[i], diff = b - a;
       const f = fOf(r).toFixed(1), t = clock(tOf(c));
       const above = fOf(r) > CUT;
-      read.innerHTML = `<span><b>${f} kHz</b> · ${t}</span><span class="yt">YouTube ${minus(a)} dB</span><span class="ai">AI ${minus(b)} dB</span>`
+      read.innerHTML = `<span><b>${f} kHz</b> · ${t}</span><span class="yt">YouTube ${minus(a)} dB</span><span class="ai">Upscale ${minus(b)} dB</span>`
         + `<span>${Math.abs(diff) < 1 ? "như nhau" : "chênh " + minus(diff) + " dB"}${above ? " · trên vạch cắt" : ""}</span>`;
-      tip.innerHTML = `<b>${f} kHz</b> <span class="dim">·</span> ${t}<br><span class="yt">YouTube ${minus(a)} dB</span><br><span class="ai">AI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${minus(b)} dB</span>`;
+      tip.innerHTML = `<b>${f} kHz</b> <span class="dim">·</span> ${t}<br><span class="yt">YouTube ${minus(a)} dB</span><br><span class="ai">Upscale ${minus(b)} dB</span>`;
     }
     read.innerHTML = HINT;
 
@@ -909,7 +909,7 @@
     const gl = THREE && (() => { try { return canvas.getContext("webgl2") || canvas.getContext("webgl"); } catch { return null; } })();
     if (!gl) flat(); else three();
 
-    // vào khung hình lần đầu: quét vạch chia từ hết YouTube về giữa để thấy dải AI hiện ra
+    // vào khung hình lần đầu: quét vạch chia từ hết YouTube về giữa để thấy dải upscale hiện ra
     if (!reduce) {
       const io = new IntersectionObserver(([e]) => {
         if (!e.isIntersecting || intro) return;
@@ -1033,7 +1033,7 @@
       const fTicks = [0, 5, 10, 15, 24].map((k) => ({ k, el: mk("axis-label", k + " kHz") }));
       const tTicks = []; for (let s = 0; s <= DUR; s += 60) tTicks.push({ s, el: mk("axis-label", clock(s)) });
       const cutLabel = mk("axis-label cut", `vạch cắt ${CUT.toFixed(1)} kHz`);
-      const ytChip = mk("side", "YouTube"), aiChip = mk("side ai", "AI");
+      const ytChip = mk("side", "YouTube"), aiChip = mk("side ai", "Upscale");
       const v3 = new THREE.Vector3();
       const put = (el, x, y, z, dx = 0, dy = 0, align = "-50%") => {
         v3.set(x, y, z).applyMatrix4(group.matrixWorld).project(camera);
