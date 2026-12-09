@@ -1,19 +1,54 @@
 # ytd — tải nhạc YouTube chất lượng cao, ngay trong terminal
 
+<p align="center">
+  <a href="https://github.com/malcohelper/ytd-cli/releases"><img alt="release" src="https://img.shields.io/github/v/release/malcohelper/ytd-cli?color=d946ef"></a>
+  <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-3776ab">
+  <img alt="platform" src="https://img.shields.io/badge/macOS%20%7C%20Linux-terminal-222">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/malcohelper/ytd-cli?color=22c55e"></a>
+</p>
+
 `ytd` là một phiên làm việc trong terminal (giống Claude Code): gõ `ytd` một lần, sau đó dán link, gõ lệnh `/...`, bấm Tab để gợi ý — mọi thứ diễn ra trong đó.
 
+<p align="center">
+  <img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%">
+</p>
+
+> **Nhạc YouTube của bạn thật ra chỉ tới bao nhiêu kHz? Bản "AI upscale" có thật sự thêm gì không? Tai nghe của bạn nghe được tới đâu?**
+> `ytd` tải về rồi **đo và cho bạn nghe tận tai**: phổ, vách cắt, dải động, so A/B, lọc riêng dải siêu cao.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash
+ytd
 ```
-╭──────────────────────────────────────────────────────────────────────────╮
-│  ✻ ytd 0.1.0 — tải nhạc/video YouTube chất lượng cao, kiểm tra & nghe phổ │
-│                                                                          │
-│  • Dán link YouTube để tải      • Kéo-thả file nhạc để kiểm tra          │
-│  • Gõ / để xem lệnh, Tab để gợi ý  • /help xem hết                       │
-╰──────────────────────────────────────────────────────────────────────────╯
-› https://www.youtube.com/watch?v=...
-› /ls
-› /play 1 --filter 16
-› /test
-```
+
+## Xem thực tế
+
+Tất cả ảnh dưới đây là **output thật** của `ytd` trên một bài tải từ YouTube, không chỉnh sửa (tạo lại bằng [`docs/shots.py`](docs/shots.py)).
+
+### `/check`: file YouTube thật ra chỉ tới 20.2 kHz
+
+Phát hiện vách cắt của codec, độ to (LUFS), dải động (DR), true peak và clipping, kèm ảnh phổ ngay trong terminal.
+Ví dụ này là Opus 283 kbps của YouTube: dải cao bị cắt ở **20.2 kHz**, master **−8.5 LUFS**, **DR6** (nén mạnh), có **0.06% clipping**.
+
+<img src="docs/check.png" alt="ytd check: thông tin bài, đo đạc, ảnh phổ có vạch cắt 20.2 kHz và kết luận" width="100%">
+
+### `/compare`: bản AI thêm được gì, và có làm hỏng phần gốc không?
+
+So bản gốc với bản `/enhance` (FlashSR). Phổ trung bình tô màu phần **chỉ B có** (AI tạo thêm 20.2 → 24 kHz).
+**Null test** bên dưới vạch cắt cho thấy phần nhạc gốc **giống hệt** (khác nhau −132 dB). AI chỉ thêm vào chứ không động vào phần gốc.
+
+<img src="docs/compare.png" alt="ytd compare: bảng so sánh A/B, phổ trung bình, hai ảnh phổ và kết luận null test" width="100%">
+
+### `/play`: nghe A/B, lọc dải, dịch xuống
+
+Phổ chạy trực tiếp; `Tab` đổi giữa các bản đúng vị trí đang nghe. `f 16` chỉ nghe dải ≥ 16 kHz, còn `s` dịch dải đó xuống vùng tai nghe được, để tự nghe xem phần AI tạo ra *nghe* như thế nào (xem GIF ở đầu trang).
+
+### `/test`: tai nghe và tai bạn nghe tới đâu
+
+Khoảng 2 phút: kiểm tra trái/phải, tần số cao nhất bạn còn nghe được (đo lên-xuống hai lượt), âm trầm thấp nhất. Có cảnh báo khi tai nghe Bluetooth đang làm micro mặc định (sẽ tụt về chế độ gọi, nhạc chỉ còn ~8–12 kHz).
+Kết quả được lưu, và `/play` dùng nó để gợi ý khi bạn lọc dải cao hơn mức tai mình nghe được.
+
+<img src="docs/test.png" alt="ytd test: kiểm tra trái/phải, âm cao 17.1 kHz, âm trầm 30 Hz, cảnh báo micro Bluetooth" width="100%">
 
 ## Tính năng
 
@@ -99,6 +134,12 @@ File được lưu ở `~/Downloads/ytd` (đổi bằng `/dir`). Cấu hình và
 ```bash
 git clone https://github.com/malcohelper/ytd-cli && cd ytd-cli
 ./ytd               # chạy thẳng từ mã nguồn (uv run), file lưu vào ./downloads
+```
+
+Ảnh/GIF trong README được quay tự động từ `ytd` thật (pty + pyte, không phát tiếng):
+
+```bash
+uv run --no-project --with pyte --with pillow --with fonttools python docs/shots.py   # demo check compare test
 ```
 
 ## Giấy phép

@@ -348,10 +348,12 @@ class Shell:
                           f"{short(cli.DOWNLOAD_DIR)}[/]")
             return
         t = Table(box=None, padding=(0, 1), show_header=False)
-        t.add_column(style="bold cyan", justify="right")
-        t.add_column(overflow="ellipsis", no_wrap=True)
-        t.add_column(style="dim", justify="right", no_wrap=True)
-        t.add_column(style="dim", no_wrap=True)
+        # cột phụ có độ rộng cố định để tên dài chỉ cắt cột tên, không làm mất số thứ tự/dung lượng/ngày
+        idx_w = len(str(min(len(files), 50)))
+        t.add_column(style="bold cyan", justify="right", width=idx_w)
+        t.add_column(overflow="ellipsis", no_wrap=True, max_width=max(10, console.width - idx_w - 9 - 11 - 8 - 1))
+        t.add_column(style="dim", justify="right", no_wrap=True, width=9)
+        t.add_column(style="dim", no_wrap=True, width=11)
         for i, p in enumerate(files[:50], 1):
             st = p.stat()
             name = rel(p)

@@ -224,8 +224,8 @@ class Engine:
         return self.pos >= self.length and self.seek_req is None
 
     def start(self) -> None:
-        if os.environ.get("YTD_NO_AUDIO"):
-            self.error = "tắt âm thanh (YTD_NO_AUDIO)"
+        if mode := os.environ.get("YTD_NO_AUDIO"):  # "quiet" = không hiện cảnh báo (dùng khi quay demo)
+            self.error = None if mode == "quiet" else "tắt âm thanh (YTD_NO_AUDIO)"
             return
         try:
             import sounddevice as sd

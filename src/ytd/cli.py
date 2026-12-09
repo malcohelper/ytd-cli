@@ -634,16 +634,15 @@ A_RGB, B_RGB, AB_RGB = (0, 175, 255), (255, 60, 200), (150, 150, 150)  # chỉ A
 def freq_axis(cols: int, fmax: float, marks: list[tuple[float, str]]) -> Text:
     """Trục tần số tuyến tính 0 → fmax, kèm dấu ▲ tại các tần số trong marks [(Hz, màu)]."""
     step = next(st for st in (1000, 2000, 4000, 5000, 10000, 20000) if fmax / st <= cols / 7)
+    styles = {min(int(f / fmax * (cols - 1)), cols - 1): color for f, color in marks}
     axis = [" "] * cols
     for f in np.arange(0, fmax + 1, step):
         label = f"{f / 1000:g}k"
         pos = min(int(f / fmax * (cols - 1)), cols - len(label))
-        if all(c == " " for c in axis[max(0, pos - 1): pos + len(label) + 1]):
+        span = range(max(0, pos - 1), pos + len(label) + 1)
+        if all(c == " " for c in axis[span.start: span.stop]) and not any(i in styles for i in span):
             axis[pos: pos + len(label)] = label
     out = Text(" " * SPEC_LEFT)
-    styles = {}
-    for f, color in marks:
-        styles[min(int(f / fmax * (cols - 1)), cols - 1)] = color
     for i, ch in enumerate(axis):
         if i in styles:
             out.append("▲", style=f"bold {styles[i]}")
