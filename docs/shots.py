@@ -323,6 +323,14 @@ class Recorder:
                     src + ["-i", f"{tmp}/v%05d.png", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
                            "-c:v", "libvpx-vp9", "-crf", "30", "-b:v", "0", "-pix_fmt", "yuv420p",
                            "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-an", str(webm)], check=True)
+                # MP4 H.264 cho Safari cũ; poster = khung nghe A/B (dùng cho <video poster> và ảnh chia sẻ)
+                subprocess.run(
+                    src + ["-i", f"{tmp}/v%05d.png", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                           "-c:v", "libx264", "-crf", "24", "-preset", "slow", "-tune", "animation",
+                           "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(webm.with_suffix(".mp4"))],
+                    check=True)
+                poster = sorted(Path(tmp).glob("v*.png"))[int(len(self.frames) * 0.56)]
+                Image.open(poster).save(webm.with_name(webm.stem + "-poster.png"), optimize=True)
 
 
 # ---------- môi trường giả: HOME riêng, file nhạc thật ----------
@@ -401,7 +409,7 @@ def scene_demo() -> None:
         t.close()
         shutil.rmtree(home, ignore_errors=True)
     rec.save(OUT / "demo.gif", "ytd", 2, gif_scale=0.5, webm=OUT / "demo.webm")
-    print("✔ docs/demo.gif + docs/demo.webm", len(rec.frames), "khung")
+    print("✔ docs/demo.gif + .webm + .mp4 + -poster.png", len(rec.frames), "khung")
 
 
 def scene_check() -> None:

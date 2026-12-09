@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ytd — tải nhạc YouTube, đo phổ, nghe A/B trong terminal</title>
+<meta name="description" content="ytd tải nhạc YouTube chất lượng cao, đo tần số cắt, LUFS, dải động, so bản gốc với bản AI upscale và kiểm tra tai nghe — ngay trong terminal. Mã nguồn mở, MIT.">
+<meta name="theme-color" content="#0b0c12">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ytd — Nhạc YouTube của bạn thật ra tới bao nhiêu kHz?">
+<meta property="og:description" content="Tải nhạc chất lượng cao, đo phổ, nghe so sánh A/B ngay trong terminal. Mã nguồn mở.">
+<meta property="og:url" content="https://malcohelper.github.io/ytd-cli/">
+<meta property="og:image" content="https://malcohelper.github.io/ytd-cli/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e879f9'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='20' text-anchor='middle' fill='%230b0c12'%3Ey%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c12;
+    --surface: #12141c;
+    --surface-2: #181b25;
+    --line: rgba(255, 255, 255, .08);
+    --line-strong: rgba(255, 255, 255, .14);
+    --text: #ecedf2;
+    --muted: #9aa0b0;
+    --faint: #6b7183;
+    --magenta: #e879f9;
+    --ai: #ff3fd0;
+    --cyan: #5ccfe6;
+    --orange: #ffb454;
+    --cut: #ff5c5c;
+    --ok: #7ee787;
+    --radius: 14px;
+    --sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; }
+  img, video { display: block; max-width: 100%; }
+  code, pre, kbd { font-family: var(--mono); }
+  .wrap { width: min(1160px, 100% - 32px); margin-inline: auto; }
+
+  /* thanh tiến độ cuộn */
+  #progress { position: fixed; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--ai)); transform-origin: 0 50%; transform: scaleX(0); z-index: 60; }
+
+  /* nav */
+  nav { position: fixed; inset: 0 0 auto 0; z-index: 50; border-bottom: 1px solid transparent; transition: background .3s, border-color .3s; }
+  nav.solid { background: rgba(11, 12, 18, .72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-color: var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--magenta); color: var(--bg); display: grid; place-items: center; font: 600 17px/1 var(--mono); }
+  nav ul { display: flex; gap: 24px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  nav ul a { color: var(--muted); text-decoration: none; font-size: 14.5px; transition: color .2s; }
+  nav ul a:hover { color: var(--text); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font: 600 15px/1 var(--sans); text-decoration: none; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); cursor: pointer; transition: transform .2s, border-color .2s, background .2s; }
+  .btn:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, .28); }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn.small { padding: 8px 14px; font-size: 14px; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* hero */
+  .hero { position: relative; min-height: 100svh; display: flex; align-items: center; overflow: hidden; isolation: isolate; }
+  #spectrum { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      linear-gradient(90deg, var(--bg) 0%, rgba(11, 12, 18, .92) 30%, rgba(11, 12, 18, .35) 58%, rgba(11, 12, 18, 0) 75%),
+      linear-gradient(0deg, var(--bg) 0%, rgba(11, 12, 18, 0) 28%),
+      linear-gradient(180deg, rgba(11, 12, 18, .7) 0%, rgba(11, 12, 18, 0) 20%); }
+  .hero.no-webgl { background: radial-gradient(60% 60% at 75% 60%, rgba(255, 63, 208, .22), transparent 70%), radial-gradient(50% 50% at 60% 80%, rgba(255, 180, 84, .16), transparent 70%); }
+  .hero .wrap { padding: 120px 0 140px; }
+  .hero-copy { max-width: 600px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; color: var(--muted); background: rgba(18, 20, 28, .6); }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04; letter-spacing: -.035em; margin: 22px 0 20px; font-weight: 800; }
+  h1 .hl { background: linear-gradient(90deg, var(--magenta), var(--ai) 60%, var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 520px; margin: 0 0 32px; }
+  .lead b { color: var(--text); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+  .cmd { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 12px 12px 12px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(18, 20, 28, .82); backdrop-filter: blur(8px); font: 14px/1.4 var(--mono); }
+  .cmd code { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .cmd code::-webkit-scrollbar { display: none; }
+  .cmd .p { color: var(--cyan); user-select: none; }
+  .copy { flex: none; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); border-radius: 8px; padding: 6px 10px; font: 500 12.5px/1 var(--sans); cursor: pointer; transition: color .2s, border-color .2s; }
+  .copy:hover { color: var(--text); border-color: rgba(255, 255, 255, .3); }
+  .copy.done { color: var(--ok); border-color: rgba(126, 231, 135, .4); }
+  .hero .cmd { margin-bottom: 18px; }
+
+  .modes { position: absolute; right: max(16px, calc((100vw - 1160px) / 2)); bottom: 48px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(18, 20, 28, .78); backdrop-filter: blur(10px); }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: 600 13.5px/1 var(--sans); padding: 10px 14px; border-radius: 9px; cursor: pointer; transition: color .2s, background .2s; }
+  .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .seg button[data-mode="ai"][aria-pressed="true"] { color: var(--ai); }
+  .modes p { margin: 0; font-size: 13px; color: var(--muted); text-align: right; max-width: 340px; min-height: 2.6em; }
+  .axis-label { position: absolute; z-index: 1; font: 12px/1 var(--mono); color: var(--faint); transform: translate(-50%, 0); pointer-events: none; white-space: nowrap; }
+  .axis-label.cut { color: var(--cut); font-weight: 600; }
+  .axis-label.cut::before { content: "▲ "; }
+
+  /* section chung */
+  section { padding: 112px 0; position: relative; }
+  .eyebrow { font: 600 13px/1 var(--mono); color: var(--magenta); letter-spacing: .08em; text-transform: uppercase; }
+  h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.1; letter-spacing: -.03em; margin: 14px 0 16px; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 640px; margin: 0; }
+  .head { margin-bottom: 56px; }
+  .head.center { text-align: center; }
+  .head.center .sub { margin-inline: auto; }
+  /* chỉ ẩn khi Motion đã tải xong; CDN lỗi/chậm thì nội dung vẫn hiện */
+  .motion-ready [data-reveal] { opacity: 0; }
+
+  /* demo */
+  .window { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong); background: #1b1c24; box-shadow: 0 40px 120px -30px rgba(255, 63, 208, .25), 0 30px 80px -20px rgba(0, 0, 0, .8); }
+  .window video { width: 100%; height: auto; aspect-ratio: 1772 / 1288; background: #1b1c24; }
+  .demo-notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px; }
+  .demo-notes div { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14.5px; color: var(--muted); }
+  .demo-notes b { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+  kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; font-size: 12.5px; color: var(--text); background: var(--surface-2); }
+
+  /* bằng chứng */
+  .proof { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: center; margin-bottom: 120px; }
+  .proof:last-child { margin-bottom: 0; }
+  .proof.flip { grid-template-columns: 1.25fr 1fr; }
+  .proof.flip .proof-text { order: 2; }
+  .proof h3 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; letter-spacing: -.02em; margin: 12px 0 14px; }
+  .proof h3 code { font-size: .8em; color: var(--magenta); }
+  .proof p { color: var(--muted); margin: 0 0 24px; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat { padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .stat .n { font: 700 28px/1.1 var(--mono); letter-spacing: -.02em; }
+  .stat .l { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+  .n.cut { color: var(--cut); } .n.ai { color: var(--ai); } .n.ok { color: var(--ok); } .n.warm { color: var(--orange); } .n.cool { color: var(--cyan); }
+  .shot { position: relative; }
+  .shot img { width: 100%; height: auto; border-radius: 12px; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .6)); }
+  .shot.tall { max-height: 640px; overflow: hidden; border-radius: 12px; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent); mask-image: linear-gradient(180deg, #000 80%, transparent); }
+  .shot a { position: absolute; right: 12px; bottom: 12px; z-index: 2; }
+
+  /* tính năng */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { position: relative; padding: 26px; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(180deg, var(--surface-2), var(--surface)); overflow: hidden; transition: border-color .3s, transform .3s; }
+  .card:hover { border-color: var(--line-strong); transform: translateY(-3px); }
+  .card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgba(232, 121, 249, .10), transparent 40%); opacity: 0; transition: opacity .3s; }
+  .card:hover::after { opacity: 1; }
+  .card .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); margin-bottom: 18px; }
+  .card .ic svg { width: 20px; height: 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card h3 code { color: var(--magenta); font-size: 15px; margin-right: 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* cài đặt */
+  .install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .install > *, .proof > *, .grid > * { min-width: 0; }
+  .step { padding: 28px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+  .step h3 { margin: 0 0 6px; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .step h3 .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--mono); background: var(--magenta); color: var(--bg); }
+  .step p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+  .step .cmd + .cmd { margin-top: 10px; }
+  .req { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; justify-content: center; }
+  .req span { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; color: var(--muted); }
+  .req b { color: var(--text); font-weight: 600; }
+
+  /* chân trang */
+  .final { text-align: center; padding: 120px 0; }
+  .final h2 { margin-bottom: 28px; }
+  .final .cmd { display: inline-flex; margin-bottom: 20px; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  footer nav { position: static; display: flex; gap: 20px; }
+
+  @media (max-width: 960px) {
+    nav ul { display: none; }
+    nav .wrap > .btn { margin-left: auto; }
+    .proof, .proof.flip { grid-template-columns: 1fr; gap: 32px; margin-bottom: 96px; }
+    .proof.flip .proof-text { order: 0; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .demo-notes { grid-template-columns: repeat(2, 1fr); }
+    .install { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    section { padding: 80px 0; }
+    .hero { align-items: flex-start; }
+    .hero .wrap { padding: 104px 0 260px; }
+    .hero::before { background: linear-gradient(180deg, rgba(11, 12, 18, .96) 0%, rgba(11, 12, 18, .82) 50%, rgba(11, 12, 18, .1) 74%, rgba(11, 12, 18, .5) 100%); }
+    .modes { left: 16px; right: 16px; bottom: 28px; align-items: stretch; }
+    .modes p { text-align: left; max-width: none; }
+    .seg { width: 100%; }
+    .seg button { flex: 1; padding: 10px 8px; }
+    .grid, .demo-notes { grid-template-columns: 1fr; }
+    .stat .n { font-size: 24px; }
+    .axis-label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .card { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="logo">y</span>ytd</a>
+    <ul>
+      <li><a href="#demo">Demo</a></li>
+      <li><a href="#so-do">Số đo thật</a></li>
+      <li><a href="#tinh-nang">Tính năng</a></li>
+      <li><a href="#cai-dat">Cài đặt</a></li>
+    </ul>
+    <a class="btn small" href="https://github.com/malcohelper/ytd-cli">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="spectrum" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="pill" data-hero><span class="dot"></span>Mã nguồn mở · MIT · macOS &amp; Linux</span>
+      <h1 data-hero>Nhạc YouTube của bạn thật ra tới <span class="hl">bao nhiêu kHz?</span></h1>
+      <p class="lead" data-hero><b>ytd</b> tải nhạc YouTube chất lượng cao, rồi <b>đo phổ</b> và cho bạn <b>nghe so sánh A/B</b> ngay trong terminal: vạch cắt, độ to, dải động, bản AI upscale, và cả tai nghe của bạn.</p>
+      <div class="cmd" data-hero>
+        <code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash</code>
+        <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash">Copy</button>
+      </div>
+      <div class="cta" data-hero>
+        <a class="btn primary" href="#demo">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.3 3.6A1 1 0 004.8 4.5v11a1 1 0 001.5.9l9-5.5a1 1 0 000-1.8l-9-5.5z"/></svg>
+          Xem demo 25 giây
+        </a>
+        <a class="btn" href="https://github.com/malcohelper/ytd-cli">Mã nguồn trên GitHub</a>
+      </div>
+    </div>
+  </div>
+  <div class="modes" data-hero>
+    <div class="seg" role="group" aria-label="Chế độ phổ minh hoạ">
+      <button data-mode="yt" aria-pressed="true">Bản YouTube</button>
+      <button data-mode="ai" aria-pressed="false">Bản AI upscale</button>
+    </div>
+    <p id="mode-note">Opus của YouTube dừng ở <b style="color:var(--cut)">20.2 kHz</b>. Phía trên vạch cắt là khoảng trống.</p>
+  </div>
+</header>
+
+<main>
+  <section id="demo">
+    <div class="wrap">
+      <div class="head center" data-reveal>
+        <span class="eyebrow">Demo</span>
+        <h2>Gõ <code>ytd</code> một lần, làm mọi thứ trong đó</h2>
+        <p class="sub">Giống Claude Code: dán link để tải, gõ <kbd>/</kbd> để hiện menu lệnh, <kbd>Tab</kbd> để gợi ý tên file. Video quay từ ytd thật, không dựng lại.</p>
+      </div>
+      <div class="window" data-reveal>
+        <video autoplay muted loop playsinline preload="metadata" poster="demo-poster.png" aria-label="Demo ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống">
+          <source src="demo.webm" type="video/webm">
+          <source src="demo.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="demo-notes">
+        <div data-reveal><b><code>/ls</code></b>File đã tải được đánh số để dùng lại: <code>/play 4 3</code>.</div>
+        <div data-reveal><b><kbd>Tab</kbd> đổi bản</b>Nghe A/B đúng vị trí đang nghe, phổ đổi theo.</div>
+        <div data-reveal><b><kbd>f</kbd> lọc dải</b>Chỉ nghe ≥ 16 kHz để biết phần trên có gì.</div>
+        <div data-reveal><b><kbd>s</kbd> dịch xuống</b>Kéo dải siêu cao xuống vùng tai nghe được.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="so-do">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Số đo thật</span>
+        <h2>Ba câu hỏi, trả lời bằng số đo</h2>
+        <p class="sub">Tất cả là output thật của ytd trên một bài tải từ YouTube, không chỉnh sửa.</p>
+      </div>
+
+      <article class="proof">
+        <div class="proof-text" data-reveal>
+          <span class="eyebrow">01 · /check</span>
+          <h3>File YouTube chỉ tới <span style="color:var(--cut)">20.2 kHz</span></h3>
+          <p>ytd tìm vách cắt của codec, đo độ to (LUFS), dải động (DR), true peak và clipping, kèm ảnh phổ ngay trong terminal. Ví dụ dưới là Opus 283 kbps tải từ YouTube.</p>
+          <div class="stats">
+            <div class="stat"><div class="n cut" data-count="20.2" data-dec="1" data-suffix=" kHz">20.2 kHz</div><div class="l">vạch cắt (Nyquist 24 kHz)</div></div>
+            <div class="stat"><div class="n warm" data-count="-8.5" data-dec="1" data-suffix=" LUFS">−8.5 LUFS</div><div class="l">master rất to</div></div>
+            <div class="stat"><div class="n warm" data-count="6" data-prefix="DR">DR6</div><div class="l">dải động hẹp, nén mạnh</div></div>
+            <div class="stat"><div class="n cut" data-count="0.06" data-dec="2" data-suffix="%">0.06%</div><div class="l">sample bị clipping</div></div>
+          </div>
+        </div>
+        <div class="shot tall" data-reveal><img src="check.png" alt="ytd check: thông tin bài, đo đạc, ảnh phổ có vạch cắt 20.2 kHz và kết luận" loading="lazy" width="1848" height="1984"></div>
+      </article>
+
+      <article class="proof flip">
+        <div class="proof-text" data-reveal>
+          <span class="eyebrow">02 · /enhance + /compare</span>
+          <h3>Bản AI thêm được gì, và có <span style="color:var(--ai)">động vào phần gốc</span> không?</h3>
+          <p>ytd tái tạo dải cao bằng FlashSR rồi so với bản gốc: phổ trung bình tô riêng phần chỉ bản AI có. Null test (trừ hai bản cho nhau) bên dưới vạch cắt cho thấy phần nhạc gốc giống hệt.</p>
+          <div class="stats">
+            <div class="stat"><div class="n ai" data-count="3.8" data-dec="1" data-prefix="+" data-suffix=" kHz">+3.8 kHz</div><div class="l">AI tạo thêm 20.2 → 24 kHz</div></div>
+            <div class="stat"><div class="n ok" data-count="-132" data-suffix=" dB">−132 dB</div><div class="l">khác biệt dưới 18.7 kHz: giống hệt</div></div>
+          </div>
+        </div>
+        <div class="shot tall" data-reveal><img src="compare.png" alt="ytd compare: bảng so sánh A/B, phổ trung bình, hai ảnh phổ và kết luận null test" loading="lazy" width="1848" height="2834"></div>
+      </article>
+
+      <article class="proof">
+        <div class="proof-text" data-reveal>
+          <span class="eyebrow">03 · /test</span>
+          <h3>Tai nghe và tai bạn <span style="color:var(--cyan)">nghe tới đâu?</span></h3>
+          <p>Khoảng 2 phút: trái/phải, âm cao nhất bạn còn nghe (đo lên-xuống hai lượt), âm trầm thấp nhất. Cảnh báo khi tai nghe Bluetooth bị tụt về chế độ gọi. Kết quả được lưu để <code>/play</code> gợi ý khi lọc dải.</p>
+          <div class="stats">
+            <div class="stat"><div class="n cool" data-count="17.1" data-dec="1" data-suffix=" kHz">17.1 kHz</div><div class="l">âm cao nhất còn nghe</div></div>
+            <div class="stat"><div class="n cool" data-count="30" data-suffix=" Hz">30 Hz</div><div class="l">âm trầm thấp nhất</div></div>
+          </div>
+        </div>
+        <div class="shot tall" data-reveal><img src="test.png" alt="ytd test: kiểm tra trái/phải, âm cao 17.1 kHz, âm trầm 30 Hz, cảnh báo micro Bluetooth" loading="lazy" width="1848" height="1882"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tinh-nang">
+    <div class="wrap">
+      <div class="head center" data-reveal>
+        <span class="eyebrow">Tính năng</span>
+        <h2>Một công cụ thay cho cả bộ</h2>
+        <p class="sub">Tải, đo, nghe, so sánh và kiểm tra thiết bị: tất cả trong cùng một phiên terminal.</p>
+      </div>
+      <div class="grid">
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg></div>
+          <h3>Tải chất lượng cao</h3>
+          <p>Lấy luồng tốt nhất có thể qua yt-dlp; đăng nhập YouTube Premium bằng cookie trình duyệt để có luồng 256 kbps.</p>
+        </div>
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M9 20V4M14 20v-7M19 20V8"/></svg></div>
+          <h3><code>/check</code>Đo chất lượng thật</h3>
+          <p>Vạch cắt, LUFS, DR, true peak, clipping, stereo và ảnh phổ, kèm kết luận file thuộc loại gì.</p>
+        </div>
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--magenta)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+          <h3><code>/play</code>Nghe + xem phổ</h3>
+          <p>Phổ chạy trực tiếp, <kbd>Tab</kbd> đổi bản để nghe A/B, lọc dải với <code>--filter</code>, dịch xuống với <code>--shift</code>.</p>
+        </div>
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ai)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div>
+          <h3><code>/enhance</code>Kéo phổ bằng AI</h3>
+          <p>Tái tạo dải cao bị cắt bằng FlashSR (tải model ~3–4 GB lần đầu). Phần thêm là AI tạo ra, không phải âm gốc.</p>
+        </div>
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+          <h3><code>/compare</code>So A/B có số liệu</h3>
+          <p>Bảng thông số, phổ trung bình tô phần khác biệt, hai ảnh phổ và null test dưới vạch cắt.</p>
+        </div>
+        <div class="card" data-reveal>
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0118 0v2"/><path d="M21 15a2 2 0 01-2 2h-1v-6h1a2 2 0 012 2zM3 15a2 2 0 002 2h1v-6H5a2 2 0 00-2 2z"/></svg></div>
+          <h3><code>/test</code>Kiểm tra tai nghe</h3>
+          <p>Trái/phải, âm cao, âm trầm, cảnh báo Bluetooth tụt về chế độ gọi. Không phải kiểm tra thính lực y khoa.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cai-dat">
+    <div class="wrap">
+      <div class="head center" data-reveal>
+        <span class="eyebrow">Cài đặt</span>
+        <h2>Cài trong một dòng</h2>
+        <p class="sub">Script cài <code>uv</code> nếu chưa có, cài ytd, và trên macOS cài luôn <code>ffmpeg</code> + <code>deno</code> qua Homebrew.</p>
+      </div>
+      <div class="install">
+        <div class="step" data-reveal>
+          <h3><span class="num">1</span>Cài (khuyên dùng)</h3>
+          <p>macOS hoặc Linux:</p>
+          <div class="cmd"><code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash</code><button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash">Copy</button></div>
+          <p style="margin:16px 0 10px">Hoặc tự cài bằng uv:</p>
+          <div class="cmd"><code><span class="p">$ </span>uv tool install --python 3.12 git+https://github.com/malcohelper/ytd-cli</code><button class="copy" data-copy="uv tool install --python 3.12 git+https://github.com/malcohelper/ytd-cli">Copy</button></div>
+        </div>
+        <div class="step" data-reveal>
+          <h3><span class="num">2</span>Mở phiên và dán link</h3>
+          <p>Gõ <code>ytd</code>, dán link YouTube để tải, rồi dùng số thứ tự từ <code>/ls</code>:</p>
+          <div class="cmd"><code><span class="p">$ </span>ytd</code><button class="copy" data-copy="ytd">Copy</button></div>
+          <div class="cmd"><code><span class="p">❯ </span>/check 1 · /play 1 2 --filter 16 · /test</code></div>
+          <p style="margin:16px 0 0">Cập nhật: gõ <code>/update</code> trong ytd. Gỡ: <code>uv tool uninstall ytd</code>.</p>
+        </div>
+      </div>
+      <div class="req" data-reveal>
+        <span><b>Python ≥ 3.12</b> · uv tự tải</span>
+        <span><b>ffmpeg</b> · chuyển định dạng, phát</span>
+        <span><b>deno</b> / node / bun · yt-dlp cần</span>
+        <span><b>PortAudio</b> · chỉ Linux</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap" data-reveal>
+      <h2>Nghe xem nhạc của bạn<br><span style="color:var(--magenta)">thật ra có gì.</span></h2>
+      <div class="cmd"><code><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash</code><button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/malcohelper/ytd-cli/main/install.sh | bash">Copy</button></div>
+      <div class="cta" style="justify-content:center">
+        <a class="btn primary" href="https://github.com/malcohelper/ytd-cli">Xem trên GitHub</a>
+        <a class="btn" href="https://github.com/malcohelper/ytd-cli/issues">Báo lỗi / góp ý</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ytd · giấy phép MIT · dựa trên <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>. Chỉ tải nội dung bạn có quyền sử dụng.</span>
+    <nav>
+      <a href="https://github.com/malcohelper/ytd-cli">GitHub</a>
+      <a href="https://github.com/malcohelper/ytd-cli/releases">Releases</a>
+      <a href="https://github.com/malcohelper/ytd-cli/issues">Issues</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // nút Copy: chạy được cả khi không có JS module
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest(".copy");
+    if (!b) return;
+    const text = b.dataset.copy;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = document.createElement("textarea");
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    b.textContent = "Đã copy"; b.classList.add("done");
+    setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1600);
+  });
+  // card: vệt sáng theo chuột
+  document.addEventListener("pointermove", (e) => {
+    const c = e.target.closest?.(".card");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
+  const nav = document.getElementById("nav");
+  const onScroll = () => nav.classList.toggle("solid", scrollY > 24);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+</script>
+
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "motion": "https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm"
+  } }
+</script>
+
+<!-- Motion: hiện dần khi cuộn, đếm số, thanh tiến độ -->
+<script type="module">
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let M;
+  try { M = await import("motion"); } catch { M = null; }
+  if (M && !reduce) {
+    const { animate, inView, stagger, scroll } = M;
+    document.documentElement.classList.add("motion-ready");
+    animate("[data-hero]", { opacity: [0, 1], y: [24, 0] }, { duration: .9, delay: stagger(.09, { startDelay: .15 }), ease: [.22, 1, .36, 1] });
+    scroll(animate("#progress", { scaleX: [0, 1] }, { ease: "linear" }));
+
+    inView("[data-reveal]", (entry) => {
+      const el = entry.target ?? entry;
+      const i = el.parentElement.matches(".grid, .demo-notes") ? [...el.parentElement.children].indexOf(el) % 3 : 0;
+      animate(el, { opacity: [0, 1], y: [32, 0] }, { duration: .8, delay: i * .08, ease: [.22, 1, .36, 1] });
+    }, { amount: .2 });
+
+
+    const fmt = (v, dec) => {
+      const s = Math.abs(v).toFixed(dec);
+      return (v < 0 ? "−" : "") + s;
+    };
+    inView(".stats", (entry) => {
+      const box = entry.target ?? entry;
+      for (const n of box.querySelectorAll("[data-count]")) {
+        const to = parseFloat(n.dataset.count), dec = +(n.dataset.dec || 0);
+        const pre = n.dataset.prefix || "", suf = n.dataset.suffix || "";
+        animate(0, to, { duration: 1.4, ease: [.16, 1, .3, 1], onUpdate: (v) => { n.textContent = pre + fmt(v, dec) + suf; } });
+      }
+    }, { amount: .6 });
+  }
+</script>
+
+<!-- three.js: "địa hình phổ" chạy liên tục, dừng ở vạch cắt 20.2 kHz; bật bản AI thì dải trên được lấp đầy -->
+<script type="module">
+  const hero = document.querySelector(".hero");
+  const canvas = document.getElementById("spectrum");
+  const labelsBox = document.getElementById("labels");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let THREE;
+  try { THREE = await import("three"); } catch { THREE = null; }
+  const gl = THREE && (() => { try { return canvas.getContext("webgl2") || canvas.getContext("webgl"); } catch { return null; } })();
+  if (!THREE || !gl) {
+    hero.classList.add("no-webgl"); canvas.remove();
+  } else {
+    const NF = 128, NT = 84;            // số cột tần số × số hàng thời gian
+    const FMAX = 24, CUT = 20.2;         // kHz
+    const W = 15, D = 22, HMAX = 3.6;   // kích thước địa hình
+    const BG = new THREE.Color("#0b0c12");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, powerPreference: "high-performance" });
+    renderer.setClearColor(BG, 1);
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(BG, 28, 56);
+    const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+
+    // lưới: hàng j = thời gian (0 = xa nhất), cột i = tần số
+    const geo = new THREE.PlaneGeometry(W, D, NF - 1, NT - 1);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const surf = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .045 }));
+    const terrain = new THREE.Group();
+    terrain.add(surf, wire);
+    scene.add(terrain);
+
+    const xOf = (khz) => -W / 2 + (khz / FMAX) * W;
+
+    // vạch cắt: màn mỏng màu đỏ + đường sáng trên sàn
+    const cutPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(D, HMAX * .9),
+      new THREE.MeshBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    cutPlane.rotation.y = Math.PI / 2;
+    cutPlane.position.set(xOf(CUT), HMAX * .45, 0);
+    const cutLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOf(CUT), .02, -D / 2), new THREE.Vector3(xOf(CUT), .02, D / 2)]),
+      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .9, fog: false }));
+    const cutTop = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOf(CUT), HMAX * .9, -D / 2), new THREE.Vector3(xOf(CUT), HMAX * .9, D / 2)]),
+      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .22, fog: false }));
+    scene.add(cutPlane, cutLine, cutTop);
+
+    // bảng màu kiểu inferno (giống ảnh phổ của ytd) và màu hồng cho phần AI tạo
+    const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]]
+      .map(([t, c]) => [t, new THREE.Color(c)]);
+    const tmp = new THREE.Color();
+    const inferno = (v, out) => {
+      v = Math.min(1, Math.max(0, v));
+      for (let k = 1; k < STOPS.length; k++) {
+        if (v <= STOPS[k][0]) {
+          const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k];
+          return out.copy(c0).lerp(c1, (v - t0) / (t1 - t0));
+        }
+      }
+      return out.copy(STOPS[STOPS.length - 1][1]);
+    };
+    const AI = new THREE.Color("#ff3fd0"), AI_DARK = new THREE.Color("#3a0a35");
+
+    // dữ liệu phổ giả lập: năng lượng giảm dần theo tần số, nhịp trống ở dải trầm, gợn ngẫu nhiên
+    const rows = Array.from({ length: NT }, () => ({ v: new Float32Array(NF), ai: new Uint8Array(NF) }));
+    const phase = Float32Array.from({ length: NF }, () => Math.random() * Math.PI * 2);
+    const speed = Float32Array.from({ length: NF }, () => .6 + Math.random() * 1.6);
+    let mode = "yt", t = 0;
+    const gauss = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
+    function makeRow(row, time) {
+      const beat = Math.pow(Math.max(0, Math.sin(time * Math.PI * 2 * 1.05)), 8);
+      const swell = .75 + .25 * Math.sin(time * .35);
+      for (let i = 0; i < NF; i++) {
+        const f = (i / (NF - 1)) * FMAX;
+        const wob = .5 + .5 * Math.sin(time * speed[i] + phase[i]) * Math.sin(time * .7 * speed[i] + phase[i] * 1.7);
+        let v = (.78 * Math.exp(-f / 3.2) + .32 * Math.exp(-f / 13) + .14 * gauss(f, 19.2, .55)) * swell;
+        v *= .72 + .42 * wob;
+        v += beat * .5 * Math.exp(-f / .9);
+        v += .22 * gauss(f, 2.2 + .6 * Math.sin(time * .5), .9) * (.5 + .5 * Math.sin(time * 1.3));   // giọng hát
+        v += .12 * gauss(f, 9 + 2 * Math.sin(time * .23), 2.2) * (.6 + .4 * Math.sin(time * 2.1));      // cymbal
+        row.ai[i] = 0;
+        if (f > CUT) {
+          if (mode === "ai") { v = (.33 + .07 * wob) * swell * (1 - .25 * (f - CUT) / (FMAX - CUT)); row.ai[i] = 1; }
+          else v = .015 * Math.random();
+        }
+        row.v[i] = Math.min(1, v);
+      }
+    }
+    for (let j = 0; j < NT; j++) makeRow(rows[j], -j * .07);
+
+    const dz = D / (NT - 1);
+    let head = 0;                         // hàng mới nhất (vòng tròn)
+    function writeGeometry() {
+      for (let j = 0; j < NT; j++) {
+        const row = rows[(head + j) % NT];                       // j = 0: xa nhất
+        const edge = Math.min(1, j / 10, (NT - 1 - j) / 6);     // mép xa/gần thấp dần cho mềm
+        for (let i = 0; i < NF; i++) {
+          const idx = j * NF + i, v = row.v[i];
+          pos.setY(idx, Math.pow(v, .8) * HMAX * edge);
+          if (row.ai[i]) tmp.copy(AI_DARK).lerp(AI, Math.min(1, Math.pow(v, .6) * 1.6));
+          else inferno(Math.min(1, Math.pow(v, .42) * 1.12), tmp);
+          colors[idx * 3] = tmp.r; colors[idx * 3 + 1] = tmp.g; colors[idx * 3 + 2] = tmp.b;
+        }
+      }
+      pos.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    }
+    writeGeometry();
+
+    // nhãn trục tần số (HTML) chiếu từ toạ độ 3D
+    const ticks = [0, 4, 8, 12, 16, 20, 24].map((k) => ({ k, el: Object.assign(document.createElement("span"), { className: "axis-label", textContent: k + "k" }) }));
+    const cutLabel = Object.assign(document.createElement("span"), { className: "axis-label cut", textContent: "vạch cắt 20.2 kHz" });
+    ticks.forEach((tk) => labelsBox.append(tk.el)); labelsBox.append(cutLabel);
+    const v3 = new THREE.Vector3();
+    function placeLabels() {
+      const r = canvas.getBoundingClientRect();
+      const put = (el, x, y, z, dy = 0) => {
+        v3.set(x, y, z).applyMatrix4(terrain.matrixWorld).project(camera);
+        el.style.left = ((v3.x + 1) / 2 * r.width) + "px";
+        el.style.top = ((1 - v3.y) / 2 * r.height + dy) + "px";
+        el.style.opacity = v3.z < 1 ? "" : "0";
+      };
+      ticks.forEach((tk) => {
+        put(tk.el, xOf(tk.k), 0, D / 2 - dz * 2, 8);
+        tk.el.style.visibility = Math.abs(tk.k - CUT) < 1.5 ? "hidden" : "";
+      });
+      put(cutLabel, xOf(CUT), HMAX * .9, D * .1, -22);
+    }
+
+    // khung nhìn: màn rộng đẩy địa hình sang phải để chừa chỗ cho chữ
+    let lookY = 0;
+    function resize() {
+      const w = hero.clientWidth, h = hero.clientHeight;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      const wide = w > 900;
+      lookY = wide ? 0 : 4.5;
+      terrain.position.x = cutPlane.position.x = 0;
+      scene.position.x = wide ? 6.8 : 0;
+      camera.fov = wide ? 34 : 50;
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    addEventListener("resize", resize);
+
+    // chuột: nghiêng nhẹ góc nhìn
+    let mx = 0, my = 0, cx = 0, cy = 0;
+    addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+
+    // nút chọn chế độ
+    const note = document.getElementById("mode-note");
+    const NOTES = {
+      yt: 'Opus của YouTube dừng ở <b style="color:var(--cut)">20.2 kHz</b>. Phía trên vạch cắt là khoảng trống.',
+      ai: 'FlashSR lấp dải <b style="color:var(--ai)">20.2 → 24 kHz</b>. Phần hồng do AI tạo ra, không phải âm gốc.',
+    };
+    for (const b of document.querySelectorAll(".seg button")) {
+      b.addEventListener("click", () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        note.innerHTML = NOTES[mode];
+        if (reduce) { for (let j = 0; j < NT; j++) makeRow(rows[j], -j * .07); writeGeometry(); render(); }
+      });
+    }
+
+    function render() {
+      cx += (mx - cx) * .04; cy += (my - cy) * .04;
+      camera.position.set(cx * 4, 11.5 - cy * 2, 27);
+      camera.lookAt(scene.position.x * .6, lookY, 0);
+      scene.updateMatrixWorld();
+      renderer.render(scene, camera);
+      placeLabels();
+    }
+
+    // chỉ chạy khi hero đang hiện và tab đang mở
+    let visible = true, raf = 0, last = performance.now(), acc = 0;
+    const STEP = 1 / 14;                  // 14 hàng mới mỗi giây
+    function loop(now) {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(.1, (now - last) / 1000); last = now;
+      acc += dt;
+      let shifted = false;
+      while (acc >= STEP) {
+        acc -= STEP; t += STEP;
+        head = (head - 1 + NT) % NT;      // hàng mới vào ở phía xa, trôi dần về phía người xem
+        makeRow(rows[head], t);
+        shifted = true;
+      }
+      if (shifted) writeGeometry();
+      terrain.position.z = (acc / STEP) * dz;   // trôi mượt giữa hai lần dịch hàng
+      render();
+    }
+    const start = () => { if (!raf && visible && !document.hidden && !reduce) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(hero);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    render();
+    start();
+  }
+</script>
+</body>
+</html>
