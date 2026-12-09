@@ -10,7 +10,8 @@
 `ytd` là một phiên làm việc trong terminal (giống Claude Code): gõ `ytd` một lần, sau đó dán link, gõ lệnh `/...`, bấm Tab để gợi ý — mọi thứ diễn ra trong đó.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%">
+  <a href="https://malcohelper.github.io/ytd-cli/demo.webm"><img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%"></a>
+  <br><sub>▶ <a href="https://malcohelper.github.io/ytd-cli/demo.webm">Xem video nét (WebM, 25 giây)</a></sub>
 </p>
 
 > **Nhạc YouTube của bạn thật ra chỉ tới bao nhiêu kHz? Bản "AI upscale" có thật sự thêm gì không? Tai nghe của bạn nghe được tới đâu?**
