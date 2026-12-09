@@ -103,6 +103,39 @@
   .axis-label.cut { color: var(--cut); font-weight: 600; }
   .axis-label.cut::before { content: "▲ "; }
 
+  /* phổ thật 3D */
+  .lab { position: relative; border-radius: 16px; border: 1px solid var(--line-strong); overflow: hidden;
+    background: radial-gradient(80% 70% at 50% 35%, #161826, var(--surface) 70%); box-shadow: 0 40px 120px -40px rgba(255, 63, 208, .2), 0 30px 80px -20px rgba(0, 0, 0, .7); }
+  .lab-view { position: relative; aspect-ratio: 16 / 7; }
+  .lab-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ew-resize; }
+  .lab-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .lab-labels .axis-label { font-size: 11.5px; }
+  .lab-labels .side { position: absolute; font: 600 12px/1 var(--sans); padding: 5px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-100%, -50%); background: rgba(11, 12, 18, .8); border: 1px solid rgba(92, 207, 230, .4); color: var(--cyan); }
+  .lab-labels .side.ai { transform: translate(0, -50%); border-color: rgba(255, 63, 208, .45); color: var(--ai); }
+  .lab-labels .ax-name { position: absolute; font: 12px/1 var(--sans); color: var(--faint); white-space: nowrap; }
+  .tip { position: absolute; z-index: 2; pointer-events: none; padding: 9px 11px; border-radius: 10px; background: rgba(11, 12, 18, .92); border: 1px solid var(--line-strong);
+    font: 12.5px/1.5 var(--mono); color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity .15s; }
+  .tip.on { opacity: 1; }
+  .tip b { color: var(--text); font-weight: 600; }
+  .tip .yt { color: var(--cyan); } .tip .ai { color: var(--ai); } .tip .dim { color: var(--faint); }
+  .lab-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 18px; align-items: center; padding: 16px 20px; border-top: 1px solid var(--line); background: rgba(11, 12, 18, .55); }
+  .lab-bar .end { font: 600 13px/1 var(--sans); white-space: nowrap; }
+  .lab-bar .end.yt { color: var(--cyan); } .lab-bar .end.ai { color: var(--ai); }
+  .wipe { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer; }
+  .wipe::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--cyan) 0 var(--p, 50%), var(--ai) var(--p, 50%) 100%); opacity: .85; }
+  .wipe::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--cyan) 0 var(--p, 50%), var(--ai) var(--p, 50%) 100%); opacity: .85; }
+  .wipe::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--text); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--line-strong), 0 4px 14px rgba(0, 0, 0, .5); }
+  .wipe::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--line-strong); }
+  .wipe:focus-visible { outline: 2px solid var(--magenta); outline-offset: 4px; border-radius: 4px; }
+  .lab-read { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 22px; font: 13px/1.5 var(--mono); color: var(--muted); min-height: 1.5em; }
+  .lab-read b { color: var(--text); font-weight: 600; }
+  .lab-read .yt { color: var(--cyan); } .lab-read .ai { color: var(--ai); }
+  .lab-note { margin: 18px 0 0; font-size: 14px; color: var(--faint); }
+  .lab-note code { color: var(--muted); }
+  .lab-note a { color: var(--muted); }
+  .lab.flat .lab-view canvas { image-rendering: pixelated; }
+  .stats.lab-facts { grid-template-columns: repeat(4, 1fr); margin-top: 20px; }
+
   /* section chung */
   section { padding: 112px 0; position: relative; }
   .eyebrow { font: 600 13px/1 var(--mono); color: var(--magenta); letter-spacing: .08em; text-transform: uppercase; }
@@ -182,6 +215,7 @@
     .grid { grid-template-columns: repeat(2, 1fr); }
     .demo-notes { grid-template-columns: repeat(2, 1fr); }
     .install { grid-template-columns: 1fr; }
+    .stats.lab-facts { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 640px) {
     section { padding: 80px 0; }
@@ -194,7 +228,10 @@
     .seg button { flex: 1; padding: 10px 8px; }
     .grid, .demo-notes { grid-template-columns: 1fr; }
     .stat .n { font-size: 24px; }
-    .axis-label { display: none; }
+    .hero .axis-label { display: none; }
+    .lab-view { aspect-ratio: 1 / .95; }
+    .lab-bar { padding: 14px 16px; gap: 12px; }
+    .lab-bar .end { font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -210,6 +247,7 @@
     <a class="brand" href="#top"><span class="logo">y</span>ytd</a>
     <ul>
       <li><a href="#demo">Demo</a></li>
+      <li><a href="#pho-3d">Phổ 3D</a></li>
       <li><a href="#so-do">Số đo thật</a></li>
       <li><a href="#tinh-nang">Tính năng</a></li>
       <li><a href="#cai-dat">Cài đặt</a></li>
@@ -271,6 +309,31 @@
         <div data-reveal><b><kbd>f</kbd> lọc dải</b>Chỉ nghe ≥ 16 kHz để biết phần trên có gì.</div>
         <div data-reveal><b><kbd>s</kbd> dịch xuống</b>Kéo dải siêu cao xuống vùng tai nghe được.</div>
       </div>
+    </div>
+  </section>
+
+  <section id="pho-3d">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Phổ thật · tự xem</span>
+        <h2>Kéo vạch chia giữa bản YouTube và bản AI</h2>
+        <p class="sub">Mặt phổ 3D của cả bài, đúng số liệu <code>ytd compare</code> đo được. Bên trái vạch là bản tải từ YouTube, bên phải là bản AI. Rê chuột (hoặc chạm) để đọc tần số, thời điểm và mức dB của cả hai bản.</p>
+      </div>
+      <figure class="lab" id="lab" data-reveal style="margin:0">
+        <div class="lab-view">
+          <canvas id="lab-canvas" role="img" aria-label="Mặt phổ 3D của bài Chiếc Khăn Piêu (Live): bản YouTube trống phía trên 20.2 kHz, bản AI có năng lượng tới 24 kHz"></canvas>
+          <div class="lab-labels" id="lab-labels" aria-hidden="true"></div>
+          <div class="tip" id="lab-tip" aria-hidden="true"></div>
+        </div>
+        <div class="lab-bar">
+          <span class="end yt">◀ YouTube</span>
+          <input class="wipe" id="lab-wipe" type="range" min="0" max="1000" value="500" aria-label="Vị trí vạch chia: bên trái là bản YouTube, bên phải là bản AI">
+          <span class="end ai">AI ▶</span>
+          <div class="lab-read" id="lab-read"><span>Đang tải dữ liệu phổ…</span></div>
+        </div>
+      </figure>
+      <div class="lab-facts stats" id="lab-facts" data-reveal></div>
+      <p class="lab-note" id="lab-note">Dữ liệu: <code>ytd compare</code> trên bài <b>Chiếc Khăn Piêu (Live)</b> (YouTube <code>Wdr64FNKzUk</code>), bản Opus tải về so với bản <code>[AI upscaled].flac</code>. Xuất bằng <a href="https://github.com/malcohelper/ytd-cli/blob/main/docs/export_spectrum.py"><code>export_spectrum.py</code></a> ra <a href="spectrum.json"><code>spectrum.json</code></a>.</p>
     </div>
   </section>
 
@@ -694,6 +757,332 @@
     render();
     start();
   }
+</script>
+
+<!-- Phổ thật: spectrum.json (xuất từ ytd compare) dựng thành mặt 3D; vạch chia YouTube | AI; rê chuột đọc số -->
+<script type="module">
+  const lab = document.getElementById("lab");
+  const view = lab.querySelector(".lab-view");
+  const canvas = document.getElementById("lab-canvas");
+  const labelsBox = document.getElementById("lab-labels");
+  const tip = document.getElementById("lab-tip");
+  const read = document.getElementById("lab-read");
+  const slider = document.getElementById("lab-wipe");
+  const facts = document.getElementById("lab-facts");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const minus = (v, dec = 0) => (v < 0 ? "−" : v > 0 ? "+" : "") + Math.abs(v).toFixed(dec);
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const HINT = '<span>Rê chuột hoặc chạm lên mặt phổ để đọc số. <span style="color:var(--faint)">dB tính so với mức đỉnh của bài.</span></span>';
+
+  // bảng màu giống ảnh phổ của ytd; ô nào bản AI mạnh hơn bản gốc thì ngả hồng
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]].map(([t, c]) => [t, hex(c)]);
+  const LUT = Array.from({ length: 256 }, (_, n) => {
+    const v = n / 255;
+    for (let k = 1; k < STOPS.length; k++) if (v <= STOPS[k][0]) {
+      const [t0, a] = STOPS[k - 1], [t1, b] = STOPS[k], u = (v - t0) / (t1 - t0);
+      return a.map((x, i) => x + (b[i] - x) * u);
+    }
+    return STOPS.at(-1)[1];
+  });
+  const PINK = hex("#ff3fd0");
+
+  // chỉ tải khi sắp cuộn tới
+  await new Promise((ok) => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); ok(); } }, { rootMargin: "800px 0px" });
+    io.observe(lab);
+  });
+
+  async function main() {
+    let d;
+    try { d = await (await fetch("spectrum.json")).json(); }
+    catch { read.innerHTML = '<span>Không tải được dữ liệu phổ. Xem ảnh <a href="compare.png">ytd compare</a> bên dưới.</span>'; return; }
+
+    const C = d.cols, R = d.rows, FMAX = d.fmax_hz / 1000, DUR = d.duration_s, FLOOR = d.floor_db;
+    const CUT = d.youtube.cutoff_hz / 1000;
+    const decode = (b64) => { const s = atob(b64), a = new Float32Array(s.length); for (let i = 0; i < s.length; i++) a[i] = -s.charCodeAt(i); return a; };
+    const YT = decode(d.youtube.spec), AI = decode(d.ai.spec);       // dB, [hàng = tần số][cột = thời gian]
+    const fOf = (r) => (r + .5) * FMAX / R, tOf = (c) => (c + .5) * DUR / C;
+
+    // số liệu tóm tắt lấy thẳng từ dữ liệu
+    const median = (arr, lo) => { const v = []; for (let r = 0; r < R; r++) if (fOf(r) >= lo) for (let c = 0; c < C; c++) v.push(arr[r * C + c]); v.sort((a, b) => a - b); return v[v.length >> 1]; };
+    const hiFrom = Math.ceil((CUT + .5) * 2) / 2;
+    const gain = median(AI, hiFrom) - median(YT, hiFrom);
+    const nt = d.null_test;
+    facts.innerHTML = [
+      ["cut", CUT, 1, "", " kHz", "bản YouTube dừng ở vạch cắt"],
+      ["ai", FMAX, 0, "", " kHz", d.ai.cutoff_hz ? "bản AI" : "bản AI kéo tới hết dải (Nyquist)"],
+      ["ai", gain, 0, "+", " dB", `AI thêm vào dải ≥ ${hiFrom} kHz (trung vị)`],
+      ["ok", nt.residual_db, 0, "", " dB", `khác biệt dưới ${(nt.band_hz / 1000).toFixed(1)} kHz: giống hệt`],
+    ].map(([cls, v, dec, pre, suf, l]) => `<div class="stat"><div class="n ${cls}" data-count="${v.toFixed(dec)}" data-dec="${dec}" data-prefix="${pre}" data-suffix="${suf}">${pre}${minus(v, dec).replace(/^\+/, "")}${suf}</div><div class="l">${l}</div></div>`).join("");
+
+    let wipe = .5, hover = null;
+    // 0 = bản YouTube, 1 = bản AI; chuyển mềm trong khoảng 1 cột quanh vạch chia
+    const sideMix = (c) => { const x = (c / (C - 1) - wipe) * (C - 1) + .5; return Math.min(1, Math.max(0, x)); };
+    const level = (db) => Math.min(1, Math.max(0, (db - FLOOR) / -FLOOR));
+    function colorAt(r, c, out) {
+      const i = r * C + c, m = sideMix(c);
+      const db = YT[i] + (AI[i] - YT[i]) * m;
+      const base = LUT[Math.round(Math.min(1, Math.pow(level(db), 1.6) * 1.1) * 255)];
+      const k = Math.min(1, Math.max(0, (AI[i] - YT[i] - 6) / 30)) * m * .85;
+      for (let j = 0; j < 3; j++) out[j] = base[j] + (PINK[j] - base[j]) * k;
+      return db;
+    }
+
+    function readout(r, c) {
+      if (r == null) { read.innerHTML = HINT; tip.classList.remove("on"); return; }
+      const i = r * C + c, a = YT[i], b = AI[i], diff = b - a;
+      const f = fOf(r).toFixed(1), t = clock(tOf(c));
+      const above = fOf(r) > CUT;
+      read.innerHTML = `<span><b>${f} kHz</b> · ${t}</span><span class="yt">YouTube ${minus(a)} dB</span><span class="ai">AI ${minus(b)} dB</span>`
+        + `<span>${Math.abs(diff) < 1 ? "như nhau" : "chênh " + minus(diff) + " dB"}${above ? " · trên vạch cắt" : ""}</span>`;
+      tip.innerHTML = `<b>${f} kHz</b> <span class="dim">·</span> ${t}<br><span class="yt">YouTube ${minus(a)} dB</span><br><span class="ai">AI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${minus(b)} dB</span>`;
+    }
+    read.innerHTML = HINT;
+
+    let redraw = () => {};
+    const setWipe = (w) => {
+      wipe = Math.min(1, Math.max(0, w));
+      slider.value = Math.round(wipe * 1000);
+      slider.style.setProperty("--p", (wipe * 100).toFixed(1) + "%");
+      redraw();
+    };
+    let intro = 0;
+    slider.addEventListener("input", () => { cancelAnimationFrame(intro); intro = -1; setWipe(slider.value / 1000); });
+
+    function placeTip(px, py) {
+      const vw = view.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.min(vw - tw - 8, px + 16) + "px";
+      tip.style.top = Math.max(8, py - th - 14) + "px";
+      tip.classList.add("on");
+    }
+
+    let THREE;
+    try { THREE = await import("three"); } catch { THREE = null; }
+    const gl = THREE && (() => { try { return canvas.getContext("webgl2") || canvas.getContext("webgl"); } catch { return null; } })();
+    if (!gl) flat(); else three();
+
+    // vào khung hình lần đầu: quét vạch chia từ hết YouTube về giữa để thấy dải AI hiện ra
+    if (!reduce) {
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting || intro) return;
+        io.disconnect();
+        const t0 = performance.now(), keys = [[0, 1], [1500, .22], [2500, .5]];
+        const ease = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const step = (now) => {
+          if (intro === -1) return;
+          const t = now - t0;
+          let k = 1; while (k < keys.length - 1 && t > keys[k][0]) k++;
+          const [ta, wa] = keys[k - 1], [tb, wb] = keys[k];
+          setWipe(wa + (wb - wa) * ease(Math.min(1, Math.max(0, (t - ta) / (tb - ta)))));
+          if (t < keys.at(-1)[0]) intro = requestAnimationFrame(step);
+        };
+        setWipe(1);
+        intro = requestAnimationFrame(step);
+      }, { threshold: .45 });
+      io.observe(view);
+    }
+    setWipe(wipe);
+
+    // ---------- không có WebGL: ảnh phổ 2D, vẫn kéo vạch chia và đọc số được
+    function flat() {
+      lab.classList.add("flat");
+      canvas.width = C; canvas.height = R;
+      const ctx = canvas.getContext("2d"), img = ctx.createImageData(C, R), rgb = [0, 0, 0];
+      redraw = () => {
+        for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+          colorAt(r, c, rgb);
+          const o = ((R - 1 - r) * C + c) * 4;
+          img.data[o] = rgb[0] * 255; img.data[o + 1] = rgb[1] * 255; img.data[o + 2] = rgb[2] * 255; img.data[o + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        ctx.fillStyle = "#fff"; ctx.fillRect(Math.round(wipe * (C - 1)), 0, .6, R);
+      };
+      const pick = (e) => {
+        const b = canvas.getBoundingClientRect();
+        return [Math.min(R - 1, Math.max(0, Math.floor((1 - (e.clientY - b.top) / b.height) * R))), Math.min(C - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * C))), e.clientX - b.left, e.clientY - b.top];
+      };
+      let drag = false;
+      canvas.addEventListener("pointerdown", (e) => { drag = true; intro = -1; canvas.setPointerCapture(e.pointerId); const [, , x] = pick(e); setWipe(x / canvas.clientWidth); });
+      canvas.addEventListener("pointermove", (e) => { const [r, c, x, y] = pick(e); if (drag) setWipe(x / canvas.clientWidth); readout(r, c); placeTip(x, y); });
+      const end = () => { drag = false; };
+      canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+      canvas.addEventListener("pointerleave", () => { if (!drag) readout(null); });
+    }
+
+    // ---------- three.js
+    function three() {
+      const W = 20, DEP = 12, HMAX = 2.7;
+      const BG = new THREE.Color("#12141c");
+      const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
+      renderer.setClearColor(BG, 0);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // lưới: cột = thời gian (trái → phải), hàng = tần số (0 Hz phía sau → 24 kHz phía trước)
+      const geo = new THREE.PlaneGeometry(W, DEP, C - 1, R - 1);
+      geo.rotateX(-Math.PI / 2);                        // hàng 0 nằm ở z = −DEP/2
+      const pos = geo.attributes.position;
+      const col = new Float32Array(pos.count * 3);
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const surf = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .035 }));
+      group.add(surf, wire);
+
+      const xOfC = (c) => -W / 2 + c / (C - 1) * W;
+      const xOfT = (s) => xOfC(s * C / DUR - .5);
+      const zOfF = (khz) => -DEP / 2 + (khz * R / FMAX - .5) / (R - 1) * DEP;
+      const line = (pts, color, opacity) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p))),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+
+      // vạch cắt 20.2 kHz trên sàn, chạy suốt chiều thời gian
+      const zc = zOfF(CUT);
+      group.add(line([[-W / 2, .02, zc], [W / 2, .02, zc]], 0xff5c5c, .9));
+      // khung sàn
+      group.add(line([[-W / 2, 0, DEP / 2], [W / 2, 0, DEP / 2], [W / 2, 0, -DEP / 2], [-W / 2, 0, -DEP / 2], [-W / 2, 0, DEP / 2]], 0xffffff, .12));
+
+      // màn vạch chia
+      const WH = HMAX * 1.12;
+      const curtain = new THREE.Group();
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(DEP, WH), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false }));
+      sheet.rotation.y = Math.PI / 2; sheet.position.y = WH / 2;
+      curtain.add(sheet, line([[0, 0, -DEP / 2], [0, WH, -DEP / 2], [0, WH, DEP / 2], [0, 0, DEP / 2]], 0xffffff, .55));
+      group.add(curtain);
+
+      // điểm đang rê chuột
+      const probe = new THREE.Group();
+      const stem = line([[0, 0, 0], [0, 1, 0]], 0xffffff, .9);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      probe.add(stem, dot); probe.visible = false;
+      group.add(probe);
+
+      const rgb = [0, 0, 0], tmp = new THREE.Color();
+      const heightOf = (db) => Math.pow(level(db), 2.4) * HMAX;
+      function update() {
+        for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+          const i = r * C + c;
+          const db = colorAt(r, c, rgb);
+          pos.setY(i, heightOf(db));
+          tmp.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
+          col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+        }
+        pos.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+        geo.computeBoundingSphere();
+        curtain.position.x = -W / 2 + wipe * W;
+        if (hover) setProbe(...hover);
+      }
+      function setProbe(r, c) {
+        const db = YT[r * C + c] + (AI[r * C + c] - YT[r * C + c]) * sideMix(c);
+        const h = heightOf(db);
+        probe.position.set(xOfC(c), 0, zOfF(fOf(r)));
+        stem.scale.y = h + .35; dot.position.y = h + .35;
+        probe.visible = true;
+      }
+
+      // nhãn HTML chiếu từ toạ độ 3D
+      const mk = (cls, text) => { const el = Object.assign(document.createElement("span"), { className: cls, textContent: text }); labelsBox.append(el); return el; };
+      const fTicks = [0, 5, 10, 15, 24].map((k) => ({ k, el: mk("axis-label", k + " kHz") }));
+      const tTicks = []; for (let s = 0; s <= DUR; s += 60) tTicks.push({ s, el: mk("axis-label", clock(s)) });
+      const cutLabel = mk("axis-label cut", `vạch cắt ${CUT.toFixed(1)} kHz`);
+      const ytChip = mk("side", "YouTube"), aiChip = mk("side ai", "AI");
+      const v3 = new THREE.Vector3();
+      const put = (el, x, y, z, dx = 0, dy = 0, align = "-50%") => {
+        v3.set(x, y, z).applyMatrix4(group.matrixWorld).project(camera);
+        el.style.left = ((v3.x + 1) / 2 * view.clientWidth + dx) + "px";
+        el.style.top = ((1 - v3.y) / 2 * view.clientHeight + dy) + "px";
+        if (align) el.style.transform = `translate(${align}, -50%)`;
+      };
+      function placeLabels() {
+        for (const { k, el } of fTicks) put(el, -W / 2, 0, zOfF(Math.max(k, .2)), -10, 0, "-100%");
+        if (narrow) put(cutLabel, -W / 2, 0, zc, -10, 0, "-100%"); else put(cutLabel, W / 2, 0, zc, 10, 0, "0%");
+        for (const { s, el } of tTicks) put(el, xOfT(Math.max(s, 1)), 0, DEP / 2, 0, 16);
+        const xw = -W / 2 + wipe * W;
+        put(ytChip, xw, WH, -DEP / 2, -8, 0, null);
+        put(aiChip, xw, WH, -DEP / 2, 8, 0, null);
+        ytChip.style.opacity = wipe < .06 ? "0" : ""; aiChip.style.opacity = wipe > .94 ? "0" : "";
+      }
+
+      // tự căn camera: lùi/tiến cho cả khối (kèm màn chia) vừa khung, chừa lề cho nhãn
+      let narrow = false;
+      const corners = [];
+      for (const x of [-W / 2, W / 2]) for (const y of [0, WH]) for (const z of [-DEP / 2, DEP / 2]) corners.push(new THREE.Vector3(x, y, z));
+      function fit(w, h) {
+        const m = narrow ? { l: 58, r: 14, t: 40, b: 30 } : { l: 84, r: 138, t: 44, b: 36 };
+        const box = { x0: -1 + 2 * m.l / w, x1: 1 - 2 * m.r / w, y0: -1 + 2 * m.b / h, y1: 1 - 2 * m.t / h };
+        const el = (narrow ? 52 : 44) * Math.PI / 180, dir = new THREE.Vector3(0, Math.sin(el), Math.cos(el));
+        const target = new THREE.Vector3(0, HMAX * .25, 0);
+        let dist = 30, b;
+        camera.clearViewOffset();
+        for (let k = 0; k < 6; k++) {
+          camera.position.copy(target).addScaledVector(dir, dist);
+          camera.lookAt(target); camera.updateMatrixWorld(); scene.updateMatrixWorld();
+          b = { x0: 9, x1: -9, y0: 9, y1: -9 };
+          for (const c of corners) {
+            v3.copy(c).applyMatrix4(group.matrixWorld).project(camera);
+            b.x0 = Math.min(b.x0, v3.x); b.x1 = Math.max(b.x1, v3.x); b.y0 = Math.min(b.y0, v3.y); b.y1 = Math.max(b.y1, v3.y);
+          }
+          dist *= Math.max((b.x1 - b.x0) / (box.x1 - box.x0), (b.y1 - b.y0) / (box.y1 - box.y0));
+        }
+        // dời khung hình cho khối nằm giữa vùng đã chừa lề
+        const ox = ((b.x0 + b.x1) - (box.x0 + box.x1)) / 2 * w / 2, oy = -((b.y0 + b.y1) - (box.y0 + box.y1)) / 2 * h / 2;
+        camera.setViewOffset(w, h, ox, oy, w, h);
+      }
+      function resize() {
+        const w = view.clientWidth, h = view.clientHeight;
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        narrow = w < 640;
+        group.scale.x = narrow ? .55 : 1;              // màn hẹp: nén trục thời gian để vừa khung
+        camera.fov = narrow ? 36 : 30;
+        camera.updateProjectionMatrix();
+        cutLabel.textContent = narrow ? `${CUT.toFixed(1)} kHz` : `vạch cắt ${CUT.toFixed(1)} kHz`;
+        fit(w, h);
+        req();
+      }
+
+      let pending = 0;
+      function req() { if (!pending) pending = requestAnimationFrame(() => { pending = 0; scene.updateMatrixWorld(); renderer.render(scene, camera); placeLabels(); }); }
+      redraw = () => { update(); req(); };
+      new ResizeObserver(resize).observe(view);
+      resize(); update();
+
+      // chuột / cảm ứng: rê để đọc số, kéo ngang để dời vạch chia
+      const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+      const aim = (e) => {
+        const b = canvas.getBoundingClientRect();
+        ndc.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        return [e.clientX - b.left, e.clientY - b.top];
+      };
+      const floorX = () => ray.ray.intersectPlane(floor, hit) ? group.worldToLocal(hit).x : null;
+      let drag = false;
+      canvas.addEventListener("pointerdown", (e) => {
+        aim(e); const x = floorX(); if (x == null) return;
+        drag = true; cancelAnimationFrame(intro); intro = -1;
+        canvas.setPointerCapture(e.pointerId);
+        setWipe((x + W / 2) / W);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        const [px, py] = aim(e);
+        if (drag) { const x = floorX(); if (x != null) setWipe((x + W / 2) / W); }
+        const [h] = ray.intersectObject(surf);
+        if (!h) { hover = null; probe.visible = false; readout(null); req(); return; }
+        const p = group.worldToLocal(h.point.clone());
+        const c = Math.min(C - 1, Math.max(0, Math.round((p.x + W / 2) / W * (C - 1))));
+        const r = Math.min(R - 1, Math.max(0, Math.round((p.z + DEP / 2) / DEP * (R - 1))));
+        hover = [r, c]; setProbe(r, c); readout(r, c); placeTip(px, py); req();
+      });
+      const end = () => { drag = false; };
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointercancel", end);
+      canvas.addEventListener("pointerleave", () => { if (drag) return; hover = null; probe.visible = false; readout(null); req(); });
+    }
+  }
+  main();
 </script>
 </body>
 </html>
