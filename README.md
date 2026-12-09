@@ -9,7 +9,7 @@
 
 **Tải nhạc YouTube chất lượng cao, rồi đo phổ và nghe so sánh A/B ngay trong terminal.**
 
-Nhạc tải từ YouTube thật ra chỉ tới bao nhiêu kHz? Bản "AI upscale" có thật sự thêm được gì không? Tai nghe của bạn nghe được tới đâu? Thường phải ghép nhiều công cụ mới trả lời được. `ytd` gộp tất cả vào **một phiên làm việc trong terminal** (giống Claude Code): gõ `ytd` một lần, dán link, gõ lệnh `/...`, bấm Tab để gợi ý.
+Nhạc tải từ YouTube thật ra chỉ tới bao nhiêu kHz? Bản "AI upscale" có thật sự thêm được gì không? Tai nghe của bạn nghe được tới đâu? Thường phải ghép nhiều công cụ mới trả lời được. `ytd` gộp tất cả vào **một phiên làm việc trong terminal**: gõ `ytd` một lần, dán link, gõ lệnh `/...`, bấm Tab để gợi ý.
 
 <p align="center">
   <a href="https://malcohelper.github.io/ytd-cli/demo.webm"><img src="docs/demo.gif" alt="ytd: menu lệnh, /ls, nghe A/B bản gốc với bản AI, lọc dải ≥ 16 kHz và dịch xuống để nghe" width="100%"></a>

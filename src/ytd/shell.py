@@ -1,4 +1,4 @@
-"""Phiên làm việc tương tác — mở `ytd` một lần rồi làm mọi thứ bên trong (giống Claude Code).
+"""Phiên làm việc tương tác — mở `ytd` một lần rồi làm mọi thứ bên trong.
 
 Dán link YouTube → tải · kéo-thả file → kiểm tra · gõ / → danh sách lệnh (Tab để gợi ý).
 """
