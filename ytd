@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Chạy từ mã nguồn (dev): ./ytd  [link | check | enhance | compare | play | test | cookies ...]
+# --project giữ nguyên thư mục hiện tại → đường dẫn tương đối vẫn dùng được
+exec uv run --quiet --project "$(cd "$(dirname "$0")" && pwd)" ytd "$@"

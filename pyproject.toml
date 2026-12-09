@@ -1,0 +1,36 @@
+[project]
+name = "ytd"
+version = "0.1.0"
+description = "Tải nhạc/video YouTube chất lượng cao, kiểm tra phổ, nghe so sánh A/B ngay trong terminal (dựa trên yt-dlp)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["youtube", "yt-dlp", "audio", "spectrum", "downloader", "terminal"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+]
+authors = [
+    { name = "malcohelper", email = "malcohelper@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "prompt-toolkit>=3.0.48",
+    "rich>=15.0.0",
+    "sounddevice>=0.5.6",
+    "yt-dlp[curl-cffi,default]>=2026.12.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/malcohelper/ytd-cli"
+Issues = "https://github.com/malcohelper/ytd-cli/issues"
+
+[project.scripts]
+ytd = "ytd.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.24,<0.13.0"]
+build-backend = "uv_build"
