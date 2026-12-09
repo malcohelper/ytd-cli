@@ -575,17 +575,84 @@
     const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, powerPreference: "high-performance" });
     renderer.setClearColor(BG, 1);
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(BG, 28, 56);
     const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+
+    // bảng màu kiểu inferno (giống ảnh phổ của ytd) và màu hồng cho phần AI tạo
+    const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]];
+
+    // dữ liệu phổ nằm trong một texture vòng (NF × NT): R = mức, G = 1 nếu phần do AI tạo.
+    // Mỗi bước chỉ ghi một hàng; GPU tự dựng độ cao, màu, mép mờ và sương — không còn ghi lại cả lưới trên CPU.
+    const data = new Uint8Array(NF * NT * 4);
+    const tex = new THREE.DataTexture(data, NF, NT, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.needsUpdate = true;
+
+    const dz = D / (NT - 1);
+    const uniforms = {
+      uData: { value: tex }, uHead: { value: 0 }, uScroll: { value: 0 },
+      uGrid: { value: new THREE.Vector2(NF, NT) }, uHmax: { value: HMAX }, uD: { value: D }, uDz: { value: dz },
+      uBg: { value: BG }, uFog: { value: new THREE.Vector2(28, 56) },
+      uStops: { value: STOPS.map(([, c]) => new THREE.Color(c)) }, uT: { value: STOPS.map(([t]) => t) },
+      uAi: { value: new THREE.Color("#ff3fd0") }, uAiDark: { value: new THREE.Color("#3a0a35") },
+    };
+    const VERT = /* glsl */`
+      attribute vec2 cell;                       // (cột tần số, hàng thời gian; 0 = xa nhất)
+      uniform sampler2D uData; uniform vec2 uGrid;
+      uniform float uHead, uScroll, uHmax, uD, uDz;
+      varying float vV, vAi, vEdge, vDepth;
+      void main() {
+        float row = mod(uHead + cell.y, uGrid.y);
+        vec4 s = texture2D(uData, vec2((cell.x + .5) / uGrid.x, (row + .5) / uGrid.y));
+        vV = s.r; vAi = s.g;
+        vec3 p = position;
+        p.z += uScroll * uDz;                    // trôi liên tục giữa hai lần thêm hàng
+        // mép xa/gần thấp dần theo vị trí thật trong không gian, nên không nhảy khi dịch hàng
+        vEdge = clamp(min((p.z + uD * .5) / (10. * uDz), (uD * .5 - p.z) / (6. * uDz)), 0., 1.);
+        p.y = pow(max(vV, 1e-4), .8) * uHmax * vEdge;
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        vDepth = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`;
+    const FOG = /* glsl */`
+      uniform vec3 uBg; uniform vec2 uFog;
+      varying float vV, vAi, vEdge, vDepth;
+      float fogF() { return clamp((vDepth - uFog.x) / (uFog.y - uFog.x), 0., 1.); }`;
+    const surfMat = new THREE.ShaderMaterial({
+      uniforms, side: THREE.DoubleSide, vertexShader: VERT,
+      fragmentShader: FOG + /* glsl */`
+        uniform vec3 uStops[7]; uniform float uT[7]; uniform vec3 uAi, uAiDark;
+        vec3 inferno(float v) {
+          v = clamp(v, 0., 1.);
+          vec3 c = uStops[0];
+          for (int k = 1; k < 7; k++) c = mix(c, uStops[k], clamp((v - uT[k - 1]) / (uT[k] - uT[k - 1]), 0., 1.));
+          return c;
+        }
+        void main() {
+          float v = max(vV, 1e-4);
+          vec3 c = inferno(pow(v, .42) * 1.12);
+          c = mix(c, mix(uAiDark, uAi, min(1., pow(v, .6) * 1.6)), step(.5, vAi));
+          c = mix(uBg, c, sqrt(vEdge));          // mép phẳng hoà vào nền, không loé màu
+          gl_FragColor = vec4(mix(c, uBg, fogF()), 1.);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const wireMat = new THREE.ShaderMaterial({
+      uniforms, wireframe: true, transparent: true, depthWrite: false, vertexShader: VERT,
+      fragmentShader: FOG + /* glsl */`
+        void main() {
+          gl_FragColor = vec4(mix(vec3(1.), uBg, fogF()), .045);
+          #include <colorspace_fragment>
+        }`,
+    });
 
     // lưới: hàng j = thời gian (0 = xa nhất), cột i = tần số
     const geo = new THREE.PlaneGeometry(W, D, NF - 1, NT - 1);
     geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    const surf = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .045 }));
+    const cell = new Float32Array(NF * NT * 2);
+    for (let j = 0; j < NT; j++) for (let i = 0; i < NF; i++) { const k = (j * NF + i) * 2; cell[k] = i; cell[k + 1] = j; }
+    geo.setAttribute("cell", new THREE.BufferAttribute(cell, 2));
+    const surf = new THREE.Mesh(geo, surfMat), wire = new THREE.Mesh(geo, wireMat);
+    surf.frustumCulled = wire.frustumCulled = false;   // độ cao do shader dựng
     const terrain = new THREE.Group();
     terrain.add(surf, wire);
     scene.add(terrain);
@@ -595,40 +662,23 @@
     // vạch cắt: màn mỏng màu đỏ + đường sáng trên sàn
     const cutPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(D, HMAX * .9),
-      new THREE.MeshBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+      new THREE.MeshBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }));
     cutPlane.rotation.y = Math.PI / 2;
     cutPlane.position.set(xOf(CUT), HMAX * .45, 0);
     const cutLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOf(CUT), .02, -D / 2), new THREE.Vector3(xOf(CUT), .02, D / 2)]),
-      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .9, fog: false }));
+      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .9 }));
     const cutTop = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xOf(CUT), HMAX * .9, -D / 2), new THREE.Vector3(xOf(CUT), HMAX * .9, D / 2)]),
-      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .22, fog: false }));
+      new THREE.LineBasicMaterial({ color: 0xff5c5c, transparent: true, opacity: .22 }));
     scene.add(cutPlane, cutLine, cutTop);
 
-    // bảng màu kiểu inferno (giống ảnh phổ của ytd) và màu hồng cho phần AI tạo
-    const STOPS = [[0, "#07060d"], [.18, "#2a0a4a"], [.36, "#6a1170"], [.52, "#b5205a"], [.68, "#e8492e"], [.82, "#fb9b06"], [1, "#fcffa4"]]
-      .map(([t, c]) => [t, new THREE.Color(c)]);
-    const tmp = new THREE.Color();
-    const inferno = (v, out) => {
-      v = Math.min(1, Math.max(0, v));
-      for (let k = 1; k < STOPS.length; k++) {
-        if (v <= STOPS[k][0]) {
-          const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k];
-          return out.copy(c0).lerp(c1, (v - t0) / (t1 - t0));
-        }
-      }
-      return out.copy(STOPS[STOPS.length - 1][1]);
-    };
-    const AI = new THREE.Color("#ff3fd0"), AI_DARK = new THREE.Color("#3a0a35");
-
     // dữ liệu phổ giả lập: năng lượng giảm dần theo tần số, nhịp trống ở dải trầm, gợn ngẫu nhiên
-    const rows = Array.from({ length: NT }, () => ({ v: new Float32Array(NF), ai: new Uint8Array(NF) }));
     const phase = Float32Array.from({ length: NF }, () => Math.random() * Math.PI * 2);
     const speed = Float32Array.from({ length: NF }, () => .6 + Math.random() * 1.6);
     let mode = "yt", t = 0;
     const gauss = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s));
-    function makeRow(row, time) {
+    function makeRow(r, time) {                       // ghi hàng r của texture
       const beat = Math.pow(Math.max(0, Math.sin(time * Math.PI * 2 * 1.05)), 8);
       const swell = .75 + .25 * Math.sin(time * .35);
       for (let i = 0; i < NF; i++) {
@@ -639,70 +689,52 @@
         v += beat * .5 * Math.exp(-f / .9);
         v += .22 * gauss(f, 2.2 + .6 * Math.sin(time * .5), .9) * (.5 + .5 * Math.sin(time * 1.3));   // giọng hát
         v += .12 * gauss(f, 9 + 2 * Math.sin(time * .23), 2.2) * (.6 + .4 * Math.sin(time * 2.1));      // cymbal
-        row.ai[i] = 0;
+        let ai = 0;
         if (f > CUT) {
-          if (mode === "ai") { v = (.33 + .07 * wob) * swell * (1 - .25 * (f - CUT) / (FMAX - CUT)); row.ai[i] = 1; }
+          if (mode === "ai") { v = (.33 + .07 * wob) * swell * (1 - .25 * (f - CUT) / (FMAX - CUT)); ai = 255; }
           else v = .015 * Math.random();
         }
-        row.v[i] = Math.min(1, v);
+        const k = (r * NF + i) * 4;
+        data[k] = Math.round(Math.min(1, v) * 255); data[k + 1] = ai; data[k + 3] = 255;
       }
     }
-    for (let j = 0; j < NT; j++) makeRow(rows[j], -j * .07);
-
-    const dz = D / (NT - 1);
     let head = 0;                         // hàng mới nhất (vòng tròn)
-    function writeGeometry() {
-      for (let j = 0; j < NT; j++) {
-        const row = rows[(head + j) % NT];                       // j = 0: xa nhất
-        const edge = Math.min(1, j / 10, (NT - 1 - j) / 6);     // mép xa/gần thấp dần cho mềm
-        for (let i = 0; i < NF; i++) {
-          const idx = j * NF + i, v = row.v[i];
-          pos.setY(idx, Math.pow(v, .8) * HMAX * edge);
-          if (row.ai[i]) tmp.copy(AI_DARK).lerp(AI, Math.min(1, Math.pow(v, .6) * 1.6));
-          else inferno(Math.min(1, Math.pow(v, .42) * 1.12), tmp);
-          colors[idx * 3] = tmp.r; colors[idx * 3 + 1] = tmp.g; colors[idx * 3 + 2] = tmp.b;
-        }
-      }
-      pos.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-    }
-    writeGeometry();
+    const fill = () => { for (let j = 0; j < NT; j++) makeRow((head + j) % NT, t - j * .07); tex.needsUpdate = true; };
+    fill();
 
-    // nhãn trục tần số (HTML) chiếu từ toạ độ 3D
+    // nhãn trục tần số (HTML) chiếu từ toạ độ 3D — theo khung cố định, không theo hàng đang trôi
     const ticks = [0, 4, 8, 12, 16, 20, 24].map((k) => ({ k, el: Object.assign(document.createElement("span"), { className: "axis-label", textContent: k + "k" }) }));
     const cutLabel = Object.assign(document.createElement("span"), { className: "axis-label cut", textContent: "vạch cắt 20.2 kHz" });
     ticks.forEach((tk) => labelsBox.append(tk.el)); labelsBox.append(cutLabel);
+    for (const el of [...ticks.map((tk) => tk.el), cutLabel]) { el.style.left = "0"; el.style.top = "0"; }
+    ticks.forEach((tk) => { if (Math.abs(tk.k - CUT) < 1.5) tk.el.style.visibility = "hidden"; });
     const v3 = new THREE.Vector3();
+    let vw = 1, vh = 1;
     function placeLabels() {
-      const r = canvas.getBoundingClientRect();
       const put = (el, x, y, z, dy = 0) => {
         v3.set(x, y, z).applyMatrix4(terrain.matrixWorld).project(camera);
-        el.style.left = ((v3.x + 1) / 2 * r.width) + "px";
-        el.style.top = ((1 - v3.y) / 2 * r.height + dy) + "px";
+        const px = (v3.x + 1) / 2 * vw, py = (1 - v3.y) / 2 * vh + dy;
+        el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, 0)`;
         el.style.opacity = v3.z < 1 ? "" : "0";
       };
-      ticks.forEach((tk) => {
-        put(tk.el, xOf(tk.k), 0, D / 2 - dz * 2, 8);
-        tk.el.style.visibility = Math.abs(tk.k - CUT) < 1.5 ? "hidden" : "";
-      });
+      ticks.forEach((tk) => put(tk.el, xOf(tk.k), 0, D / 2 - dz * 2, 8));
       put(cutLabel, xOf(CUT), HMAX * .9, D * .1, -22);
     }
 
     // khung nhìn: màn rộng đẩy địa hình sang phải để chừa chỗ cho chữ
     let lookY = 0;
     function resize() {
-      const w = hero.clientWidth, h = hero.clientHeight;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      const wide = w > 900;
+      vw = hero.clientWidth; vh = hero.clientHeight;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // nền phủ cả màn hình: giới hạn điểm ảnh để giữ 60 fps
+      renderer.setSize(vw, vh, false);
+      camera.aspect = vw / vh;
+      const wide = vw > 900;
       lookY = wide ? 0 : 4.5;
-      terrain.position.x = cutPlane.position.x = 0;
       scene.position.x = wide ? 6.8 : 0;
       camera.fov = wide ? 34 : 50;
       camera.updateProjectionMatrix();
+      if (!raf) render(0);
     }
-    resize();
-    addEventListener("resize", resize);
 
     // chuột: nghiêng nhẹ góc nhìn
     let mx = 0, my = 0, cx = 0, cy = 0;
@@ -719,12 +751,13 @@
         mode = b.dataset.mode;
         document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
         note.innerHTML = NOTES[mode];
-        if (reduce) { for (let j = 0; j < NT; j++) makeRow(rows[j], -j * .07); writeGeometry(); render(); }
+        if (reduce) { fill(); render(0); }
       });
     }
 
-    function render() {
-      cx += (mx - cx) * .04; cy += (my - cy) * .04;
+    function render(dt) {
+      const k = 1 - Math.pow(.96, dt * 60);        // làm mượt góc nhìn, không phụ thuộc tần số khung hình
+      cx += (mx - cx) * k; cy += (my - cy) * k;
       camera.position.set(cx * 4, 11.5 - cy * 2, 27);
       camera.lookAt(scene.position.x * .6, lookY, 0);
       scene.updateMatrixWorld();
@@ -743,18 +776,20 @@
       while (acc >= STEP) {
         acc -= STEP; t += STEP;
         head = (head - 1 + NT) % NT;      // hàng mới vào ở phía xa, trôi dần về phía người xem
-        makeRow(rows[head], t);
+        makeRow(head, t);
         shifted = true;
       }
-      if (shifted) writeGeometry();
-      terrain.position.z = (acc / STEP) * dz;   // trôi mượt giữa hai lần dịch hàng
-      render();
+      if (shifted) { tex.needsUpdate = true; uniforms.uHead.value = head; }
+      uniforms.uScroll.value = acc / STEP;
+      render(dt);
     }
     const start = () => { if (!raf && visible && !document.hidden && !reduce) { last = performance.now(); raf = requestAnimationFrame(loop); } };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    resize();
+    addEventListener("resize", resize);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(hero);
     document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-    render();
+    render(0);
     start();
   }
 </script>
